@@ -29,3 +29,11 @@ coverage/
 .claude/
 CLAUDE.md
 docs/architecture.md
+
+# Local figure prototype
+.pixi/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+__pycache__/
+output/figure-prototype/

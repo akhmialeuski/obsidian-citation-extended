@@ -1,0 +1,20 @@
+[workspace]
+name = "citation-figure-prototype"
+version = "0.1.0"
+channels = ["conda-forge"]
+platforms = ["osx-arm64"]
+
+[dependencies]
+python = "3.12.*"
+
+[pypi-dependencies]
+pymupdf = ">=1.26,<3"
+pillow = ">=11,<13"
+pytest = ">=8,<10"
+ruff = ">=0.12,<1"
+mypy = ">=1.15,<2"
+
+[tasks]
+pytest = "python -m pytest tests/python"
+ruff = "ruff check tools/figures tests/python"
+mypy = "mypy --ignore-missing-imports tools/figures"

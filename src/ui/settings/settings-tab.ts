@@ -1101,6 +1101,37 @@ export class CitationSettingTab extends PluginSettingTab {
   }
 
   private renderLiteratureNotesSection(containerEl: HTMLElement): void {
+    new Setting(containerEl)
+      .setName('Automatically extract paper figures (prototype)')
+      .setDesc(
+        'Extract figures locally when creating a new literature note. Existing notes are never rewritten.',
+      )
+      .addToggle((toggle) => {
+        toggle
+          .setValue(this.plugin.settings.figureExtractionEnabled)
+          .onChange(async (value) => {
+            this.plugin.settings.figureExtractionEnabled = value;
+            await this.plugin.saveSettings();
+          });
+      });
+    this.buildTextField(
+      containerEl,
+      'Figure extractor Python path',
+      'Absolute path to the isolated local Python executable.',
+      'figurePythonPath',
+    );
+    this.buildTextField(
+      containerEl,
+      'Figure extractor script path',
+      'Absolute path to extract_figures.py from the prototype checkout.',
+      'figureScriptPath',
+    );
+    this.buildTextField(
+      containerEl,
+      'Figure image folder',
+      'Save generated images in this folder inside the vault.',
+      'figureOutputFolder',
+    );
     this.buildTextField(
       containerEl,
       'Literature note folder',

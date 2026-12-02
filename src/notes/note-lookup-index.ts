@@ -71,6 +71,10 @@ export class NoteLookupIndex {
         }
       }
     }
-    return this.identifiers.get(citekey) ?? null;
+    return (
+      this.identifiers.get(citekey) ??
+      this.identifiers.get(`[@${citekey}]`) ??
+      null
+    );
   }
 }

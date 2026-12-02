@@ -1332,6 +1332,16 @@ describe('NoteService.findCitekeyForFile', () => {
       ),
     ).toBe('smith2020');
   });
+
+  it('recognizes a legacy wrapped identifier after the filename template changes', () => {
+    settings.noteIdentifierField = 'Cite Key';
+    (platform.vault.getFrontmatter as jest.Mock).mockReturnValue({
+      'Cite Key': '[@jones2021]',
+    });
+    expect(
+      noteService.findCitekeyForFile(file('Anywhere/old-name.md'), library),
+    ).toBe('jones2021');
+  });
 });
 
 describe('NoteService baseline recording on creation', () => {
