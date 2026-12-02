@@ -1,4 +1,5 @@
 import type { Annotation, AttachmentRef } from './annotation';
+import type { FigureRef } from './figure';
 
 export interface TemplateContext {
   citekey: string;
@@ -16,6 +17,7 @@ export interface TemplateContext {
   annotations?: Annotation[];
   attachments?: AttachmentRef[];
   annotationCount?: number;
+  figures?: FigureRef[];
   lastname?: string;
   language?: string;
   note?: string;

@@ -138,6 +138,8 @@ export default tseslint.config(
 
     {
         ignores: [
+            '.pixi/**',
+            'output/figure-prototype/**',
             'dist/**',
             'coverage/**',
             'node_modules/**',

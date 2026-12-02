@@ -14,7 +14,8 @@ import {
   LiteratureNoteNotFoundError,
   EntryNotFoundError,
 } from '../core';
-import type { TemplateContext } from '../core';
+import type { Entry, TemplateContext } from '../core';
+import type { FigureProvider } from '../figures/figure.service';
 import { DISALLOWED_SEGMENT_CHARACTERS_RE } from '../util';
 
 type ContentTemplateResolver = () => Promise<string>;
@@ -30,6 +31,7 @@ interface PathCacheEntry {
 
 export class NoteService implements INoteService {
   private resolveContentTemplate: ContentTemplateResolver;
+  private figureProvider?: FigureProvider;
   /**
    * Per-library memo for {@link getPathForCitekey}: rendering the title
    * template is the hot inner step of every reverse lookup and batch scan
@@ -48,6 +50,26 @@ export class NoteService implements INoteService {
   ) {
     this.resolveContentTemplate =
       resolveContentTemplate ?? (() => Promise.resolve(''));
+  }
+
+  setFigureProvider(provider: FigureProvider): void {
+    this.figureProvider = provider;
+  }
+
+  private async prepareFigures(
+    variables: TemplateContext,
+    entry: Entry,
+    notePath: string,
+  ): Promise<void> {
+    if (!this.figureProvider) return;
+    try {
+      variables.figures = await this.figureProvider.prepare(entry, notePath);
+    } catch (error) {
+      variables.figures = [];
+      this.platform.notifications.show(
+        `Figures were not imported: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   /**
@@ -251,6 +273,10 @@ export class NoteService implements INoteService {
     const variables = this.templateService.getTemplateVariables(entry, {
       selectedText,
     });
+    await this.prepareFigures(variables, entry, notePath);
+    // Extraction can take time: a note created meanwhile must win.
+    const concurrent = this.findExistingLiteratureNoteFile(citekey, library);
+    if (concurrent) return concurrent;
     const templateStr = await this.resolveContentTemplate();
     const contentResult = this.templateService.render(templateStr, variables);
     if (!contentResult.ok) {

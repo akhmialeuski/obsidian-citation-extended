@@ -67,6 +67,11 @@ export class CitationsPluginSettings {
   // Zotero integration
   public zoteroSyncIntervalMinutes: number =
     DEFAULT_SETTINGS.zoteroSyncIntervalMinutes;
+  public figureExtractionEnabled: boolean =
+    DEFAULT_SETTINGS.figureExtractionEnabled;
+  public figurePythonPath: string = DEFAULT_SETTINGS.figurePythonPath;
+  public figureScriptPath: string = DEFAULT_SETTINGS.figureScriptPath;
+  public figureOutputFolder: string = DEFAULT_SETTINGS.figureOutputFolder;
 
   // Performance
   public libraryLoadTimeoutSeconds: number =

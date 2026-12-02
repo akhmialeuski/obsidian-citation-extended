@@ -258,6 +258,10 @@ export const SettingsSchema = z.object({
     .min(LIBRARY_LOAD_TIMEOUT_MIN_SECONDS)
     .max(LIBRARY_LOAD_TIMEOUT_MAX_SECONDS)
     .default(LIBRARY_LOAD_TIMEOUT_DEFAULT_SECONDS),
+  figureExtractionEnabled: z.boolean().default(false),
+  figurePythonPath: z.string().default(''),
+  figureScriptPath: z.string().default(''),
+  figureOutputFolder: z.string().default('Images/Zotero'),
 });
 
 export type CitationsPluginSettingsType = z.infer<typeof SettingsSchema>;
@@ -302,6 +306,10 @@ export const DEFAULT_SETTINGS: CitationsPluginSettingsType = {
   zoteroSyncIntervalMinutes: 0,
   // Performance
   libraryLoadTimeoutSeconds: LIBRARY_LOAD_TIMEOUT_DEFAULT_SECONDS,
+  figureExtractionEnabled: false,
+  figurePythonPath: '',
+  figureScriptPath: '',
+  figureOutputFolder: 'Images/Zotero',
 };
 
 export function validateSettings(settings: unknown) {

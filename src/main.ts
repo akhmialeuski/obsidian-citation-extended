@@ -8,6 +8,7 @@ import {
 
 import { TemplateService } from './template/template.service';
 import { NoteService } from './notes/note.service';
+import { LocalFigureExtractor } from './figures/local-figure-extractor';
 import { LibraryService } from './library/library.service';
 import { UIService } from './services/ui.service';
 
@@ -319,6 +320,18 @@ export default class CitationPlugin extends Plugin {
       this.templateService,
       () => this.contentTemplateResolver.resolve(),
       baselineStore,
+    );
+    this.noteService.setFigureProvider(
+      new LocalFigureExtractor(
+        () => platformAdapter.fileSystem.getBasePath(),
+        () => ({
+          enabled: this.settings.figureExtractionEnabled,
+          pythonPath: this.settings.figurePythonPath,
+          scriptPath: this.settings.figureScriptPath,
+          outputFolder: this.settings.figureOutputFolder,
+        }),
+        (message) => platformAdapter.notifications.show(message),
+      ),
     );
     this.libraryService = new LibraryService(
       this.settings,
