@@ -109,3 +109,38 @@ def test_complete_raster_figure_excludes_nearby_body_text(tmp_path: Path) -> Non
     doc.save(pdf)
     result = extractor.extract_figures(pdf, tmp_path / "assets")
     assert result["figures"][0]["bbox"][1] >= 94
+
+
+def test_default_hd_resolution_preserves_existing_standard_cache(tmp_path: Path) -> None:
+    pdf = tmp_path / "paper.pdf"
+    make_pdf(pdf)
+    output = tmp_path / "assets"
+    standard = extractor.extract_figures(pdf, output, dpi=180)
+    image = Path(standard["directory"]) / standard["figures"][0]["file"]
+    original = image.read_bytes()
+    stamp = image.stat().st_mtime_ns
+    hd = extractor.extract_figures(pdf, output)
+    assert hd["dpi"] == 360
+    assert hd["directory"] != standard["directory"]
+    for dimension in ["width", "height"]:
+        assert abs(hd["figures"][0][dimension] - 2 * standard["figures"][0][dimension]) <= 2
+    assert image.read_bytes() == original
+    assert image.stat().st_mtime_ns == stamp
+
+
+def test_600_dpi_export_is_available(tmp_path: Path) -> None:
+    pdf = tmp_path / "paper.pdf"
+    make_pdf(pdf)
+    result = extractor.extract_figures(pdf, tmp_path / "assets", dpi=600)
+    assert result["dpi"] == 600
+    assert result["figures"][0]["width"] > 2400
+
+
+@pytest.mark.parametrize("dpi", [71, 601])
+def test_invalid_resolution_leaves_no_output(tmp_path: Path, dpi: int) -> None:
+    pdf = tmp_path / "paper.pdf"
+    make_pdf(pdf)
+    output = tmp_path / "assets"
+    with pytest.raises(ValueError, match="Resolution"):
+        extractor.extract_figures(pdf, output, dpi=dpi)
+    assert not output.exists()

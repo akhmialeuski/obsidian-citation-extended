@@ -41,6 +41,8 @@ Source PDF page {{this.page}}.
 
 Creating a new literature note runs extraction automatically. Merely reopening an existing note never changes it. Existing pages can be reviewed using the independent preview command below; the prototype intentionally provides no existing-note overwrite command.
 
+Figures render at 360 DPI by default to retain small labels and vector detail. The helper also accepts `--dpi` from 72 to 600 for explicit exports. Resolution is part of the cache identity, so HD imports create separate images without replacing previous exports or changing existing note links. Raster panels remain limited by the source PDF's embedded image quality; higher DPI cannot recover missing source detail. HD exports use more disk space.
+
 ## Local real-paper verification
 
 Create a local JSON cases file (not committed) with records shaped like:

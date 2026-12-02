@@ -177,11 +177,11 @@ def read_cache(directory: Path, cache_key: str) -> dict[str, Any] | None:
     return result
 
 
-def extract_figures(pdf: Path, output: Path, dpi: int = 180) -> dict[str, Any]:
+def extract_figures(pdf: Path, output: Path, dpi: int = 360) -> dict[str, Any]:
     """Render figures to an immutable cache so repeated imports cannot overwrite local work."""
     pdf = pdf.resolve(strict=True)
-    if not 72 <= dpi <= 300:
-        raise ValueError("Resolution must be between 72 and 300 DPI")
+    if not 72 <= dpi <= 600:
+        raise ValueError("Resolution must be between 72 and 600 DPI")
     source_hash = digest(pdf)
     cache_key = hashlib.sha256(
         f"{source_hash}:{VERSION}:{pymupdf.VersionBind}:{dpi}".encode()
@@ -247,7 +247,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pdf", type=Path)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--dpi", type=int, default=180)
+    parser.add_argument("--dpi", type=int, default=360)
     args = parser.parse_args()
     try:
         result = extract_figures(args.pdf, args.output, args.dpi)
