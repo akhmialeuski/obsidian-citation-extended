@@ -8,7 +8,7 @@ import {
 
 import { TemplateService } from './template/template.service';
 import { NoteService } from './notes/note.service';
-import { LocalFigureExtractor } from './figures/local-figure-extractor';
+import { LocalFigureExtractor } from './platform/local-figure-extractor';
 import { LibraryService } from './library/library.service';
 import { UIService } from './services/ui.service';
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 import shutil
 import sys
@@ -15,6 +16,7 @@ from typing import Any
 import pymupdf
 
 VERSION = "caption-geometry-3"
+MAX_FIGURE_PIXELS = 40_000_000
 CAPTION = re.compile(
     r"^(?:(Supplementary|Supplemental|Extended Data)\s+)?"
     r"Fig(?:ure)?\.?\s*(S?\d+)(?:\.\s*|\s+)(?=[A-Z(])"
@@ -207,6 +209,13 @@ def extract_figures(pdf: Path, output: Path, dpi: int = 360) -> dict[str, Any]:
         try:
             for index, figure in enumerate(figures, 1):
                 name = f"figure-{index:03d}.png"
+                bounds = pymupdf.Rect(figure["bbox"])
+                scale = dpi / 72
+                pixels = (math.ceil(bounds.width * scale) + 2) * (
+                    math.ceil(bounds.height * scale) + 2
+                )
+                if pixels > MAX_FIGURE_PIXELS:
+                    raise ValueError("Figure exceeds the 40 million pixel limit")
                 pixmap = doc[figure["page"] - 1].get_pixmap(
                     matrix=pymupdf.Matrix(dpi / 72, dpi / 72),
                     clip=pymupdf.Rect(figure["bbox"]),

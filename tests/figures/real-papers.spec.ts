@@ -2,7 +2,7 @@ import { readFile, writeFile, mkdir, stat } from 'fs/promises';
 import * as path from 'path';
 import { createHash } from 'crypto';
 import type { Entry } from '../../src/core';
-import { LocalFigureExtractor } from '../../src/figures/local-figure-extractor';
+import { LocalFigureExtractor } from '../../src/platform/local-figure-extractor';
 
 const run = process.env.FIGURE_CASES ? describe : describe.skip;
 

@@ -72,3 +72,9 @@ The extractor uses caption text and page geometry. It handles the tested single-
 The local Python environment is a one-time prerequisite. Packaging it behind an installer is future work. No model download is needed. The current Pixi manifest targets Apple Silicon macOS; other platforms need an additional supported platform and verification.
 
 The original plugin and its MIT licence remain intact. PyMuPDF is a separate local dependency with its own licence; it is not bundled into the plugin build.
+
+## Presentation and security review
+
+The sample template groups each highlight with its personal comment and source-page link, keeps short selections intact, shortens the displayed author line and uses a prose abstract. Set the literature-note title template to `{{title}}` and the note identifier field to `Cite Key` to name new notes after their paper. Existing `[@citekey]` frontmatter identifiers remain discoverable; configuring this does not rename or rewrite existing notes.
+
+The desktop adapter lives in `src/platform/local-figure-extractor.ts`, with the provider contract separate from the notes service. It resolves output paths through existing symlinks, escapes caption Markdown, bounds process output/time and caps individual figure renders at 40 million pixels. See [the scoped security review](security-review.md) for evidence and remaining limits.

@@ -5,57 +5,63 @@ Tags:
   - '#paper'
 URL: {{quote URL}}
 DOI: {{quote DOI}}
-Cite Key: "[@{{citekey}}]"
+Cite Key: {{quote citekey}}
 Links:
   -
 ---
 # {{title}}
-#### ({{year}}) - {{authorString}}
+{{formatNames entry.author max=3}}{{#if year}} ({{year}}){{/if}}
 
-### Abstract
+{{#if zoteroSelectURI}}[Open in Zotero]({{zoteroSelectURI}}){{/if}}{{#if DOI}} · [DOI](https://doi.org/{{DOI}}){{/if}}
 
-```
+## Abstract
+
 {{abstract}}
-```
 
-### Notes
+## Notes
 
-### Annotations
+## Annotations
 
 {{#if note}}
 {{note}}
 
 {{/if}}
 {{#each annotations}}
+{{#if (or this.text this.comment (eq this.type "ink") (eq this.type "image"))}}
+>
 {{#if this.text}}
-“{{this.text}}” ({{formatNames @root.entry.author max=1}}, {{@root.year}}{{#if this.pageLabel}}, {{#if this.openURI}}[p. {{this.pageLabel}}]({{this.openURI}}){{else}}p. {{this.pageLabel}}{{/if}}{{/if}})
-
-{{/if}}
-{{#if this.comment}}
-**Comment:** {{this.comment}}
-
-{{/if}}
+> “{{replace this.text "\r?\n" "
+> "}}”
+{{else}}
 {{#if (eq this.type "ink")}}
-[Pen annotation{{#if this.pageLabel}}, p. {{this.pageLabel}}{{/if}}]({{this.openURI}})
-
+> *Pen annotation*
 {{/if}}
 {{#if (eq this.type "image")}}
-[Image annotation{{#if this.pageLabel}}, p. {{this.pageLabel}}{{/if}}]({{this.openURI}})
+> *Image annotation*
+{{/if}}
+{{/if}}
+{{#if this.comment}}
+>
+> **My note:** {{replace this.comment "\r?\n" "
+> "}}
+{{/if}}
+>
+> {{#if this.openURI}}[{{#if this.pageLabel}}p. {{this.pageLabel}}{{else}}Open annotation{{/if}}]({{this.openURI}}){{else}}{{#if this.pageLabel}}p. {{this.pageLabel}}{{/if}}{{/if}}
 
 {{/if}}
 {{/each}}
 
 {{#if figures}}
-### Figures
+## Figures
 
 {{#each figures}}
-#### {{this.label}}
+### {{this.label}}
 
 ![{{this.label}}]({{this.imagePath}})
 
 {{this.caption}}
 
-Source PDF page {{this.page}}.
+*Source: PDF page {{this.page}}.*
 
 {{/each}}
 {{/if}}

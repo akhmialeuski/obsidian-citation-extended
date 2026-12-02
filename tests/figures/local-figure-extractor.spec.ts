@@ -1,11 +1,11 @@
-import { mkdtemp, writeFile, rm } from 'fs/promises';
+import { mkdtemp, writeFile, rm, mkdir, symlink, readFile } from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import type { Entry } from '../../src/core';
 import {
   LocalFigureExtractor,
   LocalFigureOptions,
-} from '../../src/figures/local-figure-extractor';
+} from '../../src/platform/local-figure-extractor';
 
 describe('local figure process boundary', () => {
   let root: string;
@@ -84,5 +84,38 @@ describe('local figure process boundary', () => {
     expect(await readFile(path.join(root, 'personal.md'), 'utf8')).toBe(
       'My own notes.',
     );
+  });
+
+  test('rejects a symlinked output ancestor outside the vault before starting a process', async () => {
+    const outside = await mkdtemp(path.join(os.tmpdir(), 'citation-outside-'));
+    try {
+      await symlink(outside, path.join(root, 'Images'), 'dir');
+      const marker = path.join(outside, 'process-started');
+      await writeFile(
+        options.scriptPath,
+        `require('fs').writeFileSync(${JSON.stringify(marker)}, 'started'); console.log(JSON.stringify({directory:process.argv[4] + '/hash', figures:[],warnings:[]}));`,
+      );
+      await expect(
+        new LocalFigureExtractor(root, () => options).prepare(entry, 'key.md'),
+      ).rejects.toThrow('inside the vault');
+      await expect(readFile(marker)).rejects.toMatchObject({ code: 'ENOENT' });
+    } finally {
+      await rm(outside, { recursive: true, force: true });
+    }
+  });
+
+  test('escapes caption Markdown so source text cannot embed a remote image', async () => {
+    const caption = 'Chart ![tracking](https://example.invalid/image) [[note]]';
+    await mkdir(path.join(root, 'Images/Zotero'), { recursive: true });
+    await writeFile(
+      options.scriptPath,
+      `console.log(JSON.stringify({directory:process.argv[4] + '/hash', figures:[{label:'Figure 1',caption:${JSON.stringify(caption)},page:1,file:'figure-001.png'}],warnings:[]}));`,
+    );
+    const figures = await new LocalFigureExtractor(root, () => options).prepare(
+      entry,
+      'key.md',
+    );
+    expect(figures[0].caption).toContain('\\!\\[tracking\\]\\(');
+    expect(figures[0].caption).toContain('\\[\\[note\\]\\]');
   });
 });

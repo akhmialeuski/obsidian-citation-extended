@@ -11,7 +11,7 @@ Automatically extract complete PDF figures when creating a Citation Extended lit
 
 ## Interface
 - NEW `src/figures/figure.service.ts`: local extraction/cache interface and template figure records.
-- NEW `src/figures/local-figure-extractor.ts`: desktop child-process adapter with argument arrays, timeout, bounded output, and no shell.
+- NEW `src/platform/local-figure-extractor.ts`: desktop child-process adapter with argument arrays, timeout, bounded output, canonical output paths, inert Markdown captions, and no shell.
 - NEW `src/core/types/figure.ts`: portable figure template records.
 - NEW `tools/figures/extract_figures.py`: local PDF input and output directory, JSON manifest on stdout.
 - NEW `tools/figures/preview.py`: extract into a staging vault and create a separate preview note; never write input notes.
@@ -23,6 +23,10 @@ Automatically extract complete PDF figures when creating a Citation Extended lit
 - Extend `eslint.config.mjs` and `.gitignore` to exclude the local Pixi environment and generated previews.
 - NEW tests under `tests/figures/` and `tests/python/`.
 - NEW `docs/figure-prototype.md` and `CHANGELOG.prototype.md`.
+- Extend `src/notes/note-lookup-index.ts` and NEW `tests/notes/note-lookup-index.spec.ts` with exact-first lookup of legacy `[@citekey]` identifiers, preserving old notes when filename templates change.
+- Extend `tests/figures/local-figure-extractor.spec.ts`, `tests/figures/real-papers.spec.ts` and `tests/python/test_figures.py` for symlink boundaries, inert captions, and render-size limits.
+- NEW `tests/figures/literature-template.spec.ts` and extend `tests/notes/note.service.spec.ts` to verify multiline annotation grouping and reverse lookup of wrapped legacy identifiers.
+- NEW `docs/security-review.md`: scope, evidence, dependency findings and remaining security limits.
 - NEW `output/figure-prototype/`: manifests, images, visual inspection sheets, and independent note previews.
 
 ## Behaviour
@@ -34,6 +38,8 @@ Automatically extract complete PDF figures when creating a Citation Extended lit
 6. Preserve the current template when the option is disabled. Extractor failures show a notice and do not prevent ordinary note creation.
 7. Existing notes are returned unchanged. An explicit preview command produces a NEW output file and never overwrites the source note.
 8. A failed extraction must not replace a previous successful manifest or modify any note.
+9. Resolve output paths through existing symlink ancestors before extraction; reject paths outside the canonical vault root. Escape figure captions as Markdown text and reject figure renders above 40 million pixels.
+10. Improve the sample and configured template with compact authors, prose abstracts and quote blocks pairing highlights with comments. Use full paper titles for new filenames; find existing `[@citekey]` frontmatter identifiers without renaming or rewriting their notes.
 
 | Edge case | Behaviour |
 |---|---|

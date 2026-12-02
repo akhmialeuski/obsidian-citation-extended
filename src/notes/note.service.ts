@@ -404,10 +404,12 @@ export class NoteService implements INoteService {
       const value = fm?.[identifierField];
       if (
         value != null &&
-        (typeof value === 'string' || typeof value === 'number') &&
-        library.getEntry(String(value)) !== undefined
+        (typeof value === 'string' || typeof value === 'number')
       ) {
-        return String(value);
+        const identifier = String(value);
+        if (library.getEntry(identifier) !== undefined) return identifier;
+        const wrapped = /^\[@(.+)\]$/.exec(identifier)?.[1];
+        if (wrapped && library.getEntry(wrapped) !== undefined) return wrapped;
       }
     }
 

@@ -144,3 +144,23 @@ def test_invalid_resolution_leaves_no_output(tmp_path: Path, dpi: int) -> None:
     with pytest.raises(ValueError, match="Resolution"):
         extractor.extract_figures(pdf, output, dpi=dpi)
     assert not output.exists()
+
+
+def test_extreme_page_size_is_rejected_before_creating_images(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    doc = pymupdf.open()
+    page = doc.new_page(width=10000, height=10000)
+    page.draw_rect((500, 500, 9500, 9500), color=(0, 0, 1))
+    page.insert_text((100, 9850), 'Fig. 1. Oversized chart.', fontsize=10)
+    pdf = tmp_path / 'oversized.pdf'
+    doc.save(pdf)
+    monkeypatch.setattr(
+        pymupdf.Page,
+        'get_pixmap',
+        lambda *args, **kwargs: pytest.fail('Oversized rendering was attempted'),
+    )
+    output = tmp_path / 'assets'
+    with pytest.raises(ValueError, match='pixel limit'):
+        extractor.extract_figures(pdf, output)
+    assert not list(output.rglob('*.png'))
