@@ -155,6 +155,83 @@ describe('LibraryService Loading Behavior', () => {
     jest.useRealTimers();
   });
 
+  it('drops the failure of a load that a newer load superseded', async () => {
+    settings.databases = [
+      { name: 'Test', path: 'test.json', type: 'csl-json' },
+    ];
+
+    let rejectFirst!: (error: Error) => void;
+    const loadMock = jest
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            rejectFirst = reject;
+          }),
+      )
+      .mockResolvedValue({
+        sourceId: 'test-source',
+        entries: [],
+        modifiedAt: new Date(),
+      });
+    (LocalFileSource as jest.Mock).mockImplementation(() => ({
+      id: 'test-source',
+      load: loadMock,
+      watch: jest.fn(),
+      dispose: jest.fn(),
+    }));
+
+    const first = service.load();
+    const second = service.load();
+    rejectFirst(new Error('read failed'));
+
+    expect(await first).toBeNull();
+    await second;
+    expect(service.state.status).toBe(LoadingStatus.Success);
+    expect(console.error).not.toHaveBeenCalledWith(
+      'Citation plugin: Error loading library',
+      expect.anything(),
+    );
+  });
+
+  it('drops a load that a newer load superseded while its index was building', async () => {
+    settings.databases = [
+      { name: 'Test', path: 'test.json', type: 'csl-json' },
+    ];
+
+    (LocalFileSource as jest.Mock).mockImplementation(() => ({
+      id: 'test-source',
+      load: jest.fn().mockResolvedValue({
+        sourceId: 'test-source',
+        entries: [],
+        modifiedAt: new Date(),
+      }),
+      watch: jest.fn(),
+      dispose: jest.fn(),
+    }));
+    let releaseFirstIndex!: () => void;
+    const buildIndex = jest
+      .spyOn(service.searchService, 'buildIndex')
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            releaseFirstIndex = resolve;
+          }),
+      )
+      .mockResolvedValue(undefined);
+
+    const first = service.load();
+    while (buildIndex.mock.calls.length === 0) {
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    const second = service.load();
+    releaseFirstIndex();
+
+    expect(await first).toBeNull();
+    expect(await second).not.toBeNull();
+    expect(service.state.status).toBe(LoadingStatus.Success);
+  });
+
   it('recovers on the next source change after every retry timed out', async () => {
     jest.useFakeTimers();
     global.window.setTimeout = setTimeout;
