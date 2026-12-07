@@ -78,7 +78,7 @@ To use more than one bibliography source (e.g. personal library + shared team li
 |---------|-------------|---------|
 | **Library load timeout (seconds)** | Maximum time to wait for all databases to load and parse before aborting. Raise this if you see "Timeout loading citation database" with a large or heavily LaTeX-escaped library. Range `5` to `600` | `30` |
 
-A load that exceeds this timeout is **not** retried automatically: the parse may still be running in the background, and a retry would queue another parse behind it. If you hit the timeout, raise the value and re-run **Refresh citation database** (or reopen the vault). Out-of-range values typed in the field are clamped to the valid range.
+A load that exceeds this timeout is cancelled and then retried like any other failed load, up to five times with a back-off of 1, 2, 4, 8 and 16 seconds. Every database is also watched from the moment it is configured, so a library whose load failed reloads by itself the next time its file changes or its periodic sync runs, for example when Zotero starts and Better BibTeX rewrites the export. If the timeout keeps firing, raise the value and re-run **Refresh citation database**. Out-of-range values typed in the field are clamped to the valid range.
 
 ### Live Zotero (Better BibTeX) settings
 

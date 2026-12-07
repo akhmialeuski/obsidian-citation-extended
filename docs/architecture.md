@@ -378,14 +378,14 @@ Zotero 7–9 and collection-scoped sources use full fetches. See [Zotero (local 
 
 ### Protection Mechanisms
 
-| Mechanism                  | Value                                                       | Purpose                                                                                                                                              |
-| -------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Timeout**                | configurable via `libraryLoadTimeoutSeconds` (default 30 s) | Race (`Promise.race`) against the source loading promise; the load signal is threaded to sources so the in-flight work is cancelled on timeout       |
-| **AbortController**        | per load                                                    | Cancel in-flight load on new `load()` call; aborting a worker task **terminates** its worker, so an abandoned parse stops immediately                |
-| **Debounce**               | 1 000 ms                                                    | Coalesce rapid file change events from watchers (pending source keys are collected during the window)                                                |
-| **Retry**                  | 5 attempts                                                  | Exponential backoff: 1 s → 2 s → 4 s → 8 s → 16 s (capped at 30 s); retries are always full loads                                                    |
-| **Worker pool**            | up to 3 workers                                             | Parallel parsing across databases; a wedged or aborted worker is terminated and replaced                                                             |
-| **Stale-while-revalidate** | search modal + index                                        | During a reload the modal keeps searching the previous library, and `SearchService` keeps serving the previous index until the new one is swapped in |
+| Mechanism                  | Value                                                       | Purpose                                                                                                                                                                       |
+| -------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Timeout**                | configurable via `libraryLoadTimeoutSeconds` (default 30 s) | Race (`Promise.race`) against the source loading promise; the load signal is threaded to sources so the in-flight work is cancelled on timeout, then retried like any failure |
+| **AbortController**        | per load                                                    | Cancel in-flight load on new `load()` call; aborting a worker task **terminates** its worker, so an abandoned parse stops immediately                                         |
+| **Debounce**               | 1 000 ms                                                    | Coalesce rapid file change events from watchers (pending source keys are collected during the window)                                                                         |
+| **Retry**                  | 5 attempts                                                  | Exponential backoff: 1 s → 2 s → 4 s → 8 s → 16 s (capped at 30 s); retries are always full loads                                                                             |
+| **Worker pool**            | up to 3 workers                                             | Parallel parsing across databases; a wedged or aborted worker is terminated and replaced                                                                                      |
+| **Stale-while-revalidate** | search modal + index                                        | During a reload the modal keeps searching the previous library, and `SearchService` keeps serving the previous index until the new one is swapped in                          |
 
 ### State Machine
 
