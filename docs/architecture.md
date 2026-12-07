@@ -312,6 +312,9 @@ sequenceDiagram
     LS->>SM: syncSources(databases)
     Note over SM: Create/update/dispose sources<br/>based on config diff
 
+    LS->>SM: initWatchers((sourceKey) => debounced reload)
+    Note over SM: Before the first load, so a source whose<br/>load fails still triggers a reload when it changes:<br/>chokidar / vault events / Zotero and Readwise polls<br/>→ debounced INCREMENTAL reload
+
     LS->>SM: loadAll()
     par Parallel loading (worker pool)
         SM->>Src: source1.load()
@@ -342,9 +345,6 @@ sequenceDiagram
 
     LS->>Store: setState(Success)
     Store-->>UI: notify → update status bar
-
-    LS->>SM: initWatchers((sourceKey) => debounced reload)
-    Note over SM: chokidar / vault events / Readwise poll<br/>→ debounced INCREMENTAL reload
 ```
 
 ### Incremental Reload

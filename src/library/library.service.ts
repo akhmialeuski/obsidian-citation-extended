@@ -148,6 +148,9 @@ export class LibraryService implements ILibraryService {
     console.debug('Citation plugin: Reloading library from all sources');
     return this.runLoad(isRetry, (signal) => {
       this.sourceManager.syncSources(this.settings.databases);
+      // Watch every configured source before its first load, so a library
+      // whose load failed still reloads on the next file change or poll.
+      this.initWatcher();
       return this.sourceManager.loadAll(
         signal,
         options?.fullRefresh ? { fullRefresh: true } : undefined,
@@ -218,7 +221,6 @@ export class LibraryService implements ILibraryService {
       );
 
       this.retryCount = 0;
-      this.initWatcher();
 
       return this.library;
     } catch (e) {

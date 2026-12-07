@@ -153,4 +153,49 @@ describe('LibraryService Loading Behavior', () => {
 
     jest.useRealTimers();
   });
+
+  it('recovers on the next source change after the first load timed out', async () => {
+    jest.useFakeTimers();
+    global.window.setTimeout = setTimeout;
+    global.window.clearTimeout = clearTimeout;
+
+    settings.databases = [
+      { name: 'Exported', path: 'My Library.bib', type: 'biblatex' },
+    ];
+
+    // First load outlives the timeout, as a 16 MB parse does while Zotero
+    // starts. The second load, after Better BibTeX rewrites the file, is fast.
+    let watchCallback: (() => void) | undefined;
+    const loadMock = jest
+      .fn()
+      .mockImplementationOnce(() => new Promise(() => {}))
+      .mockResolvedValue({
+        sourceId: 'exported-source',
+        entries: [],
+        modifiedAt: new Date(),
+      });
+    (LocalFileSource as jest.Mock).mockImplementation(() => ({
+      id: 'exported-source',
+      load: loadMock,
+      watch: jest.fn().mockImplementation((cb: () => void) => {
+        watchCallback = cb;
+      }),
+      dispose: jest.fn(),
+    }));
+
+    const firstLoad = service.load();
+    jest.advanceTimersByTime(31000);
+    await firstLoad;
+    expect(service.state.status).toBe(LoadingStatus.Error);
+
+    // The export lands: the source watcher must already be listening.
+    expect(watchCallback).toBeDefined();
+    watchCallback!();
+    await jest.advanceTimersByTimeAsync(1000);
+
+    expect(loadMock).toHaveBeenCalledTimes(2);
+    expect(service.state.status).toBe(LoadingStatus.Success);
+
+    jest.useRealTimers();
+  });
 });
