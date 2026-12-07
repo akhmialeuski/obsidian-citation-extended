@@ -397,7 +397,7 @@ stateDiagram-v2
     Loading --> Error: load failed
     Error --> Loading: retry (auto, up to 5x)
     Success --> Loading: file changed / manual refresh
-    Error --> Loading: manual refresh
+    Error --> Loading: file changed / periodic sync / manual refresh
 ```
 
 `LibraryStore` uses a pub/sub pattern: `subscribe(fn)` returns an unsubscribe function. Subscribers are called immediately with current state on subscription (eager init) and on every `setState()`.
