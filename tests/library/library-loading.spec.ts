@@ -109,7 +109,7 @@ describe('LibraryService Loading Behavior', () => {
     expect(service.state.error?.message).toContain('File not found');
   });
 
-  it('should timeout if loading takes too long, without a retry storm', async () => {
+  it('should time out a slow load, abort it and retry it once', async () => {
     jest.useFakeTimers();
     global.window.setTimeout = setTimeout;
     global.window.clearTimeout = clearTimeout;
@@ -144,12 +144,140 @@ describe('LibraryService Loading Behavior', () => {
     // The timeout must abort the threaded signal so sources stop in-flight work.
     expect(capturedSignal?.aborted).toBe(true);
 
-    // A timeout must NOT schedule a retry: the worker is still parsing, so a
-    // retry would queue a second parse behind it (a self-worsening storm).
-    // Advancing past the first backoff window must not trigger another load.
-    jest.advanceTimersByTime(5000);
-    await Promise.resolve();
+    // The timeout is retried like any other failure, after the first 1 s
+    // backoff, on a fresh signal: the aborted one stopped the first attempt.
     expect(loadMock).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(1000);
+    await Promise.resolve();
+    expect(loadMock).toHaveBeenCalledTimes(2);
+    expect(capturedSignal?.aborted).toBe(false);
+
+    jest.useRealTimers();
+  });
+
+  it('drops the failure of a load that a newer load superseded', async () => {
+    settings.databases = [
+      { name: 'Test', path: 'test.json', type: 'csl-json' },
+    ];
+
+    let rejectFirst!: (error: Error) => void;
+    const loadMock = jest
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            rejectFirst = reject;
+          }),
+      )
+      .mockResolvedValue({
+        sourceId: 'test-source',
+        entries: [],
+        modifiedAt: new Date(),
+      });
+    (LocalFileSource as jest.Mock).mockImplementation(() => ({
+      id: 'test-source',
+      load: loadMock,
+      watch: jest.fn(),
+      dispose: jest.fn(),
+    }));
+
+    const first = service.load();
+    const second = service.load();
+    rejectFirst(new Error('read failed'));
+
+    expect(await first).toBeNull();
+    await second;
+    expect(service.state.status).toBe(LoadingStatus.Success);
+    expect(console.error).not.toHaveBeenCalledWith(
+      'Citation plugin: Error loading library',
+      expect.anything(),
+    );
+  });
+
+  it('drops a load that a newer load superseded while its index was building', async () => {
+    settings.databases = [
+      { name: 'Test', path: 'test.json', type: 'csl-json' },
+    ];
+
+    (LocalFileSource as jest.Mock).mockImplementation(() => ({
+      id: 'test-source',
+      load: jest.fn().mockResolvedValue({
+        sourceId: 'test-source',
+        entries: [],
+        modifiedAt: new Date(),
+      }),
+      watch: jest.fn(),
+      dispose: jest.fn(),
+    }));
+    let releaseFirstIndex!: () => void;
+    const buildIndex = jest
+      .spyOn(service.searchService, 'buildIndex')
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            releaseFirstIndex = resolve;
+          }),
+      )
+      .mockResolvedValue(undefined);
+
+    const first = service.load();
+    while (buildIndex.mock.calls.length === 0) {
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+    const second = service.load();
+    releaseFirstIndex();
+
+    expect(await first).toBeNull();
+    expect(await second).not.toBeNull();
+    expect(service.state.status).toBe(LoadingStatus.Success);
+  });
+
+  it('recovers on the next source change after every retry timed out', async () => {
+    jest.useFakeTimers();
+    global.window.setTimeout = setTimeout;
+    global.window.clearTimeout = clearTimeout;
+
+    settings.databases = [
+      { name: 'Exported', path: 'My Library.bib', type: 'biblatex' },
+    ];
+
+    // The first load and its five retries outlive the timeout, as a 16 MB
+    // parse does while Zotero starts. The load after Better BibTeX rewrites
+    // the file is fast.
+    const attemptsBeforeRecovery = 6;
+    let watchCallback: (() => void) | undefined;
+    const loadMock = jest.fn();
+    for (let i = 0; i < attemptsBeforeRecovery; i++) {
+      loadMock.mockImplementationOnce(() => new Promise(() => {}));
+    }
+    loadMock.mockResolvedValue({
+      sourceId: 'exported-source',
+      entries: [],
+      modifiedAt: new Date(),
+    });
+    (LocalFileSource as jest.Mock).mockImplementation(() => ({
+      id: 'exported-source',
+      load: loadMock,
+      watch: jest.fn().mockImplementation((cb: () => void) => {
+        watchCallback = cb;
+      }),
+      dispose: jest.fn(),
+    }));
+
+    void service.load();
+    const timeoutsMs = attemptsBeforeRecovery * 30_000;
+    const backoffsMs = 1_000 + 2_000 + 4_000 + 8_000 + 16_000;
+    await jest.advanceTimersByTimeAsync(timeoutsMs + backoffsMs + 1_000);
+    expect(loadMock).toHaveBeenCalledTimes(attemptsBeforeRecovery);
+    expect(service.state.status).toBe(LoadingStatus.Error);
+    // No retry is left, so only the watcher can bring the library back.
+    expect(jest.getTimerCount()).toBe(0);
+
+    watchCallback!();
+    await jest.advanceTimersByTimeAsync(1_000);
+
+    expect(loadMock).toHaveBeenCalledTimes(attemptsBeforeRecovery + 1);
+    expect(service.state.status).toBe(LoadingStatus.Success);
 
     jest.useRealTimers();
   });

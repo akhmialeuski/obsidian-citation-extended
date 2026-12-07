@@ -229,8 +229,7 @@ describe('LibraryService', () => {
   test('initWatcher() sets up watchers via SourceManager', async () => {
     await service.load();
 
-    // load() triggers initWatcher() internally on success.
-    // Verify that load succeeded (which triggers initWatcher internally).
+    // load() triggers initWatcher() internally before loading the sources.
     expect(service.state.status).toBe(LoadingStatus.Success);
   });
 
@@ -724,7 +723,6 @@ describe('LibraryService', () => {
       await service.load();
 
       // SourceManager.initWatchers() is called internally during load.
-      // Verify load succeeded (which invokes initWatcher).
       expect(service.state.status).toBe(LoadingStatus.Success);
     });
 

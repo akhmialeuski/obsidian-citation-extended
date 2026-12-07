@@ -312,6 +312,9 @@ sequenceDiagram
     LS->>SM: syncSources(databases)
     Note over SM: Create/update/dispose sources<br/>based on config diff
 
+    LS->>SM: initWatchers((sourceKey) => debounced reload)
+    Note over SM: Before the first load, so a source whose<br/>load fails still triggers a reload when it changes:<br/>chokidar / vault events / Zotero and Readwise polls<br/>→ debounced INCREMENTAL reload
+
     LS->>SM: loadAll()
     par Parallel loading (worker pool)
         SM->>Src: source1.load()
@@ -342,9 +345,6 @@ sequenceDiagram
 
     LS->>Store: setState(Success)
     Store-->>UI: notify → update status bar
-
-    LS->>SM: initWatchers((sourceKey) => debounced reload)
-    Note over SM: chokidar / vault events / Readwise poll<br/>→ debounced INCREMENTAL reload
 ```
 
 ### Incremental Reload
@@ -378,14 +378,14 @@ Zotero 7–9 and collection-scoped sources use full fetches. See [Zotero (local 
 
 ### Protection Mechanisms
 
-| Mechanism                  | Value                                                       | Purpose                                                                                                                                              |
-| -------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Timeout**                | configurable via `libraryLoadTimeoutSeconds` (default 30 s) | Race (`Promise.race`) against the source loading promise; the load signal is threaded to sources so the in-flight work is cancelled on timeout       |
-| **AbortController**        | per load                                                    | Cancel in-flight load on new `load()` call; aborting a worker task **terminates** its worker, so an abandoned parse stops immediately                |
-| **Debounce**               | 1 000 ms                                                    | Coalesce rapid file change events from watchers (pending source keys are collected during the window)                                                |
-| **Retry**                  | 5 attempts                                                  | Exponential backoff: 1 s → 2 s → 4 s → 8 s → 16 s (capped at 30 s); retries are always full loads                                                    |
-| **Worker pool**            | up to 3 workers                                             | Parallel parsing across databases; a wedged or aborted worker is terminated and replaced                                                             |
-| **Stale-while-revalidate** | search modal + index                                        | During a reload the modal keeps searching the previous library, and `SearchService` keeps serving the previous index until the new one is swapped in |
+| Mechanism                  | Value                                                       | Purpose                                                                                                                                                                       |
+| -------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Timeout**                | configurable via `libraryLoadTimeoutSeconds` (default 30 s) | Race (`Promise.race`) against the source loading promise; the load signal is threaded to sources so the in-flight work is cancelled on timeout, then retried like any failure |
+| **AbortController**        | per load                                                    | Cancel in-flight load on new `load()` call; aborting a worker task **terminates** its worker, so an abandoned parse stops immediately                                         |
+| **Debounce**               | 1 000 ms                                                    | Coalesce rapid file change events from watchers (pending source keys are collected during the window)                                                                         |
+| **Retry**                  | 5 attempts                                                  | Exponential backoff: 1 s → 2 s → 4 s → 8 s → 16 s (capped at 30 s); retries are always full loads                                                                             |
+| **Worker pool**            | up to 3 workers                                             | Parallel parsing across databases; a wedged or aborted worker is terminated and replaced                                                                                      |
+| **Stale-while-revalidate** | search modal + index                                        | During a reload the modal keeps searching the previous library, and `SearchService` keeps serving the previous index until the new one is swapped in                          |
 
 ### State Machine
 
@@ -397,7 +397,7 @@ stateDiagram-v2
     Loading --> Error: load failed
     Error --> Loading: retry (auto, up to 5x)
     Success --> Loading: file changed / manual refresh
-    Error --> Loading: manual refresh
+    Error --> Loading: file changed / periodic sync / manual refresh
 ```
 
 `LibraryStore` uses a pub/sub pattern: `subscribe(fn)` returns an unsubscribe function. Subscribers are called immediately with current state on subscription (eager init) and on every `setState()`.

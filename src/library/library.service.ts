@@ -26,10 +26,8 @@ const MAX_RETRY_DELAY_MS = 30_000;
 
 /**
  * Thrown when source loading exceeds the configured timeout. Kept distinct from
- * transient errors so the retry logic can skip it: when a load times out the
- * parse is still running in the worker, and retrying would queue another parse
- * behind it — a self-worsening "retry storm" that can prevent the library from
- * ever loading.
+ * other errors because the race leaves the source work running, so the load
+ * signal has to be aborted before the retry starts.
  */
 class LibraryLoadTimeoutError extends Error {
   constructor(seconds: number) {
@@ -148,6 +146,9 @@ export class LibraryService implements ILibraryService {
     console.debug('Citation plugin: Reloading library from all sources');
     return this.runLoad(isRetry, (signal) => {
       this.sourceManager.syncSources(this.settings.databases);
+      // Watch every configured source before its first load, so a library
+      // whose load failed still reloads on the next file change or poll.
+      this.initWatcher();
       return this.sourceManager.loadAll(
         signal,
         options?.fullRefresh ? { fullRefresh: true } : undefined,
@@ -218,7 +219,6 @@ export class LibraryService implements ILibraryService {
       );
 
       this.retryCount = 0;
-      this.initWatcher();
 
       return this.library;
     } catch (e) {
@@ -236,16 +236,16 @@ export class LibraryService implements ILibraryService {
 
       if (e instanceof LibraryLoadTimeoutError) {
         // The timed-out race abandoned still-running source work (e.g. Readwise
-        // HTTP + rate-limit back-offs). Abort the load signal so the threaded
-        // sources actually stop, instead of leaking work past the timeout. Do
-        // NOT retry — retrying would queue a second parse behind the first.
+        // HTTP + rate-limit back-offs, a worker parse). Aborting the signal
+        // stops it, and an aborted worker task terminates its worker, so the
+        // retry below starts on a free worker instead of queueing behind it.
         controller.abort();
-      } else {
-        // Retry transient failures (e.g. a file briefly locked during a
-        // Better BibTeX auto-export). The retry is always a FULL load: it is
-        // the safest recovery path regardless of what kind of load failed.
-        this.handleErrorRetry();
       }
+      // Retry transient failures (e.g. a file briefly locked during a Better
+      // BibTeX auto-export, or a parse slowed past the timeout while Zotero
+      // starts). The retry is always a FULL load: it is the safest recovery
+      // path regardless of what kind of load failed.
+      this.handleErrorRetry();
       return null;
     } finally {
       if (this.abortController?.signal === signal) {
