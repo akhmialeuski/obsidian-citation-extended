@@ -155,6 +155,11 @@ export class HayagrivaAdapter extends Entry {
     return this.data.title;
   }
 
+  /** Hayagriva evaluates `$...$` with Typst, whose math syntax is not TeX. */
+  hasTexTitle(): boolean {
+    return false;
+  }
+
   get titleShort(): string | undefined {
     return undefined;
   }

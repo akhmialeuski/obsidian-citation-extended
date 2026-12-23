@@ -1,6 +1,6 @@
 /** @jest-environment jsdom */
 import { CitationSearchModal } from '../../../src/ui/modals/citation-search-modal';
-import type { Entry } from '../../../src/core';
+import { HayagrivaAdapter, type Entry } from '../../../src/core';
 import { LoadingStatus } from '../../../src/library/library-state';
 import type { SearchModalAction } from '../../../src/application/actions/action.types';
 import type { ILibraryService } from '../../../src/container';
@@ -10,6 +10,8 @@ import {
   type ReferenceListSortOrder,
 } from '../../../src/library/sort-entries';
 import { TestEntry } from '../../helpers/mock-obsidian';
+import { htmlToFragment } from '../../helpers/html-to-fragment';
+import { installCreateSpan, mathElement } from '../../helpers/obsidian-dom';
 
 // ---------------------------------------------------------------------------
 // Polyfill Obsidian-specific HTMLElement methods for jsdom
@@ -23,21 +25,25 @@ beforeAll(() => {
       this.innerHTML = '';
     };
   }
+
   if (!proto.addClass) {
     proto.addClass = function (this: HTMLElement, cls: string) {
       this.classList.add(cls);
     };
   }
+
   if (!proto.removeClass) {
     proto.removeClass = function (this: HTMLElement, cls: string) {
       this.classList.remove(cls);
     };
   }
+
   if (!proto.setText) {
     proto.setText = function (this: HTMLElement, text: string) {
       this.textContent = text;
     };
   }
+
   // Obsidian's createEl/createDiv/createSpan accept either a class string or a
   // DomElementInfo object ({ cls, text, ... }). Mirror both forms here.
   const applyElOpts = (
@@ -51,6 +57,7 @@ beforeAll(() => {
       if (opts.cls) el.className = opts.cls;
     }
   };
+
   if (!proto.createEl) {
     proto.createEl = function (
       this: HTMLElement,
@@ -63,6 +70,7 @@ beforeAll(() => {
       return el;
     };
   }
+
   if (!proto.createDiv) {
     proto.createDiv = function (
       this: HTMLElement,
@@ -71,6 +79,7 @@ beforeAll(() => {
       return (this as any).createEl('div', opts) as HTMLDivElement;
     };
   }
+
   if (!proto.createSpan) {
     proto.createSpan = function (
       this: HTMLElement,
@@ -79,6 +88,8 @@ beforeAll(() => {
       return (this as any).createEl('span', opts) as HTMLSpanElement;
     };
   }
+
+  installCreateSpan();
   /* eslint-enable @typescript-eslint/no-explicit-any */
 });
 
@@ -117,6 +128,10 @@ jest.mock(
       Notice: jest.fn(),
       PluginSettingTab: class {},
       Plugin: class {},
+      loadMathJax: () => Promise.resolve(),
+      finishRenderMath: () => Promise.resolve(),
+      renderMath: (source: string) => mathElement(source),
+      sanitizeHTMLToDom: (html: string) => htmlToFragment(html),
     };
   },
   { virtual: true },
@@ -690,6 +705,38 @@ describe('CitationSearchModal', () => {
 
       const authors = container!.querySelector('.zoteroAuthors');
       expect(authors!.textContent).toBe('Doe, Smith');
+    });
+
+    it('renders the formulas and rich text of a title', async () => {
+      const entry = createMockEntry({
+        title: '$\\ensuremath{\\psi}(2S)$ in <i>Pb-Pb</i>',
+      });
+      const el = document.createElement('div');
+
+      modal.renderSuggestion(entry, el);
+      await Promise.resolve();
+
+      expect(el.querySelector('.zoteroTitle')!.innerHTML).toBe(
+        '<mjx-container>{\\psi}(2S)</mjx-container> in <i>Pb-Pb</i>',
+      );
+    });
+
+    // Hayagriva evaluates $...$ with Typst. TeX would drop the spaces of
+    // `x in A` and show "xinA".
+    it('keeps the Typst math of a Hayagriva title as its source', async () => {
+      const entry = new HayagrivaAdapter({
+        id: 'maps2024',
+        type: 'article',
+        title: 'Fixed points where $x in A$ holds',
+      });
+      const el = document.createElement('div');
+
+      modal.renderSuggestion(entry, el);
+      await Promise.resolve();
+
+      expect(el.querySelector('.zoteroTitle')!.innerHTML).toBe(
+        'Fixed points where $x in A$ holds',
+      );
     });
 
     it('truncates authors to 3 with "et al." when more than 3', () => {
