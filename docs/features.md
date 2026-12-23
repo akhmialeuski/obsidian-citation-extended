@@ -77,7 +77,7 @@ Suggests matching references as you type a citation directly in the editor, with
 
 **How it works:** Start typing `@smit` mid-sentence and a popover lists matching references. Select one and the configured citation (e.g. `[@smith2023]`) is inserted in place of what you typed.
 
-![Inline autocomplete popover after typing [@de in a note](images/inline-autocomplete.png)
+![Inline autocomplete popover after typing \[@de in a note](images/inline-autocomplete.png)
 
 ## References Sidebar
 
