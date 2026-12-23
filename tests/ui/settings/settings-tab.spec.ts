@@ -9,26 +9,31 @@ beforeAll(() => {
       this.innerHTML = '';
     };
   }
+
   if (!proto.addClass) {
     proto.addClass = function (this: HTMLElement, cls: string) {
       this.classList.add(cls);
     };
   }
+
   if (!proto.removeClass) {
     proto.removeClass = function (this: HTMLElement, cls: string) {
       this.classList.remove(cls);
     };
   }
+
   if (!proto.setText) {
     proto.setText = function (this: HTMLElement, text: string) {
       this.textContent = text;
     };
   }
+
   if (!proto.setAttr) {
     proto.setAttr = function (this: HTMLElement, attr: string, val: string) {
       this.setAttribute(attr, val);
     };
   }
+
   if (!proto.setCssProps) {
     proto.setCssProps = function (
       this: HTMLElement,
@@ -37,6 +42,7 @@ beforeAll(() => {
       Object.assign(this.style, props);
     };
   }
+
   if (!proto.createEl) {
     proto.createEl = function (
       this: HTMLElement,
@@ -51,6 +57,7 @@ beforeAll(() => {
       return el;
     };
   }
+
   if (!proto.createDiv) {
     proto.createDiv = function (
       this: HTMLElement,
@@ -67,16 +74,10 @@ beforeAll(() => {
       return el;
     };
   }
+
   // Global helpers that Obsidian injects
-  (globalThis as any).createSpan = function (opts?: {
-    text?: string;
-    cls?: string;
-  }) {
-    const el = document.createElement('span');
-    if (opts?.text) el.textContent = opts.text;
-    if (opts?.cls) el.className = opts.cls;
-    return el;
-  };
+  installCreateSpan();
+
   (globalThis as any).createEl = function (
     tag: string,
     opts?: { text?: string; cls?: string; href?: string },
@@ -401,6 +402,7 @@ import { CitationsPluginSettings } from '../../../src/ui/settings/settings';
 import type CitationPlugin from '../../../src/main';
 import type { VariableDefinition } from '../../../src/template/introspection.service';
 import { LoadingStatus } from '../../../src/library/library-state';
+import { installCreateSpan } from '../../helpers/obsidian-dom';
 import {
   READWISE_SYNC_INTERVAL_MAX_MINUTES,
   LIBRARY_LOAD_TIMEOUT_MIN_SECONDS,
