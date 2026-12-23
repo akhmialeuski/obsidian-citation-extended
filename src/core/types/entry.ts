@@ -320,6 +320,14 @@ export abstract class Entry {
   }
 
   /**
+   * Whether `$...$` in the title is TeX math. A method rather than a getter,
+   * because {@link toJSON} copies every getter into the template context.
+   */
+  public hasTexTitle(): boolean {
+    return true;
+  }
+
+  /**
    * UI display key: prefixed with the source database name when the
    * entry was loaded from a multi-database configuration.
    */

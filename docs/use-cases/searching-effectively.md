@@ -171,6 +171,21 @@ Type the beginning of a word, and entries matching that prefix appear.
    lecun2015
    ```
 
+### Titles with Formulas and Rich Text
+
+Titles in physics, mathematics and biology often carry LaTeX math or Zotero's rich text tags. The search modal and the inline `[@` suggestions render both, so you read the title as it was published. No setting is needed.
+
+| Title in the database                                     | Shown in the results                  |
+| --------------------------------------------------------- | ------------------------------------- |
+| `$\ensuremath{\psi}(2S)$ Suppression in Pb-Pb Collisions` | ψ(2S) Suppression in Pb-Pb Collisions |
+| `Growth of <i>E. coli</i> in H<sub>2</sub>O`              | Growth of _E. coli_ in H<sub>2</sub>O |
+| `A $5 and $10 comparison`                                 | A $5 and $10 comparison               |
+
+- **Formulas** follow the same dollar sign rule as [Pandoc](https://pandoc.org/MANUAL.html#extension-tex_math_dollars): no space right after the opening `$` or right before the closing `$`, and no digit right after the closing `$`. Prices therefore stay plain text. Titles from a Hayagriva database keep their formulas as source, because Hayagriva writes math in Typst syntax rather than LaTeX.
+- **Tags** are the ones [Zotero supports](https://www.zotero.org/support/kb/rich_text_bibliography): `<i>`, `<b>`, `<sub>`, `<sup>` and the small caps and `nocase` spans. Any other tag is shown as typed.
+- **Searching** still uses the title as it is stored, so type `psi` rather than `ψ` to find the first title above.
+- The first formula after Obsidian starts may show its source for a moment while MathJax loads.
+
 ## Configuring Sort Order
 
 The default result order is by search relevance. You can change the base sort order (before search ranking) in settings.

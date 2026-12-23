@@ -1,4 +1,5 @@
 import type { Entry } from '../core';
+import { renderTitle } from './render-title';
 
 /** Maximum number of authors shown before truncation with "et al." */
 export const AUTHOR_DISPLAY_LIMIT = 3;
@@ -16,7 +17,11 @@ export function renderEntrySuggestion(
   entry: Entry,
   authorLimit: number = AUTHOR_DISPLAY_LIMIT,
 ): void {
-  container.createSpan({ cls: 'zoteroTitle', text: entry.title || '' });
+  renderTitle(
+    container.createSpan({ cls: 'zoteroTitle' }),
+    entry.title || '',
+    entry.hasTexTitle(),
+  );
   container.createSpan({ cls: 'zoteroCitekey', text: entry.displayKey() });
 
   const yearString = entry.yearString();
