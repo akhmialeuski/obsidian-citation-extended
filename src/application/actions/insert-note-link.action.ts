@@ -2,12 +2,67 @@ import {
   Entry,
   LiteratureNoteNotFoundError,
   LibraryNotReadyError,
+  findFormulas,
+  replaceMarkup,
 } from '../../core';
+import { titleTemplateMakesFolders } from '../../notes/note.service';
+import type { IEditorProxy, IVaultFile } from '../../platform/platform-adapter';
 import {
   SearchModalAction,
   ActionDescriptor,
   ActionInvocationContext,
 } from './action.types';
+
+const NOTE_EXTENSION = /\.md$/i;
+
+/** A row of a Markdown table, also inside a quote or a callout. */
+const TABLE_ROW = /^[\s>]*\|/;
+
+/** A `|` with the backslashes before it and a letter after it. */
+const BAR = /(\\*)\|([A-Za-z]?)/g;
+
+/** Whether the cursor is in a table row, where a bare `|` ends the cell. */
+function isInTableRow(editor: IEditorProxy): boolean {
+  return TABLE_ROW.test(editor.getLine(editor.getCursor('from').line));
+}
+
+/**
+ * Write every bare `|` as `write` says, given the letter that follows it. An odd
+ * number of backslashes escapes a `|`, as in the TeX norm `\|x\|`, and such a
+ * one stays as it is.
+ */
+function replaceBareBars(
+  text: string,
+  write: (next: string) => string,
+): string {
+  return text.replace(BAR, (bar, slashes: string, next: string) =>
+    slashes.length % 2 === 1 ? bar : slashes + write(next),
+  );
+}
+
+/**
+ * Write every bare `|` in the formulas of `text` as `\vert`. Obsidian leaves the
+ * backslash of a `\|` in the text of a link, and TeX would read that as a norm.
+ */
+function writeBarsAsMacros(text: string): string {
+  return findFormulas(text).reduceRight(
+    (result, { from, to }) =>
+      result.slice(0, from) +
+      replaceBareBars(result.slice(from, to), (next) =>
+        next ? `\\vert ${next}` : '\\vert',
+      ) +
+      result.slice(to),
+    text,
+  );
+}
+
+/**
+ * Whether `[[note|text]]` can hold `text`: a link ends at the first `]]`, and
+ * Reading view refuses a link with a `[[` in it.
+ */
+function fitsInWikiLink(text: string): boolean {
+  return !text.includes(']]') && !text.includes('[[');
+}
 
 /**
  * Creates or locates the literature note for a selected entry, then inserts
@@ -94,48 +149,13 @@ export class InsertNoteLinkAction extends SearchModalAction {
         return;
       }
 
-      const useMarkdown =
-        this.ctx.platform.workspace.getConfig('useMarkdownLinks');
-
-      // Resolve display text: user template takes priority, then format-specific
-      // defaults (citekey for Markdown links, title for Wiki links).
-      const displayTemplate =
-        this.ctx.settings.literatureNoteLinkDisplayTemplate;
-      let displayText: string;
-      if (displayTemplate) {
-        const vars = this.ctx.templateService.getTemplateVariables(
-          entryResult.value,
-        );
-        const renderResult = this.ctx.templateService.render(
-          displayTemplate,
-          vars,
-        );
-        displayText = renderResult.ok ? renderResult.value : citekey;
-      } else {
-        displayText = useMarkdown ? citekey : titleResult.value;
-      }
-
-      // Build link in the format matching user's Obsidian config.
-      // Wiki links use the pipe alias only when display text differs from title.
-      let linkText: string;
-      if (useMarkdown) {
-        const uri = encodeURI(
-          this.ctx.platform.workspace.fileToLinktext(file, '', false),
-        );
-        linkText = `[${displayText}](${uri})`;
-      } else {
-        const wikiTarget = this.ctx.platform.workspace.fileToLinktext(
-          file,
-          '',
-          true,
-        );
-        linkText =
-          displayText !== titleResult.value
-            ? `[[${wikiTarget}|${displayText}]]`
-            : `[[${wikiTarget}]]`;
-      }
-
-      editor.replaceSelection(linkText);
+      const link = this.buildLink(
+        file,
+        entryResult.value,
+        titleResult.value,
+        isInTableRow(editor),
+      );
+      editor.replaceSelection(link);
     } catch (error) {
       if (error instanceof LiteratureNoteNotFoundError) {
         this.ctx.platform.notifications.show(error.message);
@@ -146,5 +166,98 @@ export class InsertNoteLinkAction extends SearchModalAction {
         );
       }
     }
+  }
+
+  /** The user's display template, or null when none is set. */
+  private renderDisplayTemplate(entry: Entry): string | null {
+    const template = this.ctx.settings.literatureNoteLinkDisplayTemplate;
+    if (!template) return null;
+
+    const variables = this.ctx.templateService.getTemplateVariables(entry);
+    const result = this.ctx.templateService.render(template, variables);
+    return result.ok ? result.value : entry.id;
+  }
+
+  /** The link in the format of the user, written so that a table row keeps it. */
+  private buildLink(
+    file: IVaultFile,
+    entry: Entry,
+    title: string,
+    isTableRow: boolean,
+  ): string {
+    const link = this.ctx.platform.workspace.getConfig('useMarkdownLinks')
+      ? this.markdownLink(file, entry, isTableRow)
+      : this.wikiLink(file, entry, title, isTableRow);
+
+    // Obsidian escapes the `|` of its own links in a table in the same way.
+    return isTableRow ? replaceBareBars(link, (next) => `\\|${next}`) : link;
+  }
+
+  private markdownLink(
+    file: IVaultFile,
+    entry: Entry,
+    isTableRow: boolean,
+  ): string {
+    const text = this.renderDisplayTemplate(entry) ?? entry.id;
+    const target = this.ctx.platform.workspace.fileToLinktext(file, '', false);
+
+    return `[${isTableRow ? writeBarsAsMacros(text) : text}](${encodeURI(target)})`;
+  }
+
+  /**
+   * A wiki link shows the file name, where the characters a file system refuses
+   * are replaced. The alias brings back the title when the two differ, so a
+   * formula or a colon in it is readable again. Obsidian trims both parts of a
+   * link, so a space keeps a last `]` from closing the link too early.
+   */
+  private wikiLink(
+    file: IVaultFile,
+    entry: Entry,
+    title: string,
+    isTableRow: boolean,
+  ): string {
+    const target = this.ctx.platform.workspace.fileToLinktext(file, '', true);
+    const text = (
+      this.renderDisplayTemplate(entry) ?? this.noteTitle(entry, title)
+    )
+      ?.replace(/[\r\n]+/g, ' ')
+      .trim();
+
+    const noteName = file.name.replace(NOTE_EXTENSION, '');
+    let content = target;
+    if (text && this.needsAlias(text, noteName)) {
+      content += `|${isTableRow ? writeBarsAsMacros(text) : text}`;
+    }
+
+    return content.endsWith(']') ? `[[${content} ]]` : `[[${content}]]`;
+  }
+
+  /**
+   * Whether a link to the note has to carry `text`, and can. Obsidian normalizes
+   * a file name, so the text is compared in the same form: a non-breaking space
+   * alone makes no difference a reader could see.
+   */
+  private needsAlias(text: string, noteName: string): boolean {
+    return (
+      this.ctx.platform.normalizePath(text) !== noteName && fitsInWikiLink(text)
+    );
+  }
+
+  /**
+   * The title as the text of a link, or null when it cannot be one. When the
+   * title template makes folders, the rendered title holds their names as well.
+   * Formulas that are not TeX would be typeset wrongly in an alias, and the tags
+   * of Zotero would be shown as text.
+   */
+  private noteTitle(entry: Entry, title: string): string | null {
+    const { literatureNoteTitleTemplate } = this.ctx.settings;
+    if (titleTemplateMakesFolders(literatureNoteTitleTemplate)) return null;
+
+    const hasForeignMath = title.includes('$') && !entry.hasTexTitle();
+    if (hasForeignMath) return null;
+
+    return replaceMarkup(title, (match, isZoteroTag) =>
+      isZoteroTag ? '' : match,
+    );
   }
 }

@@ -105,6 +105,8 @@ describe('Bug Reproduction: Incorrect Markdown Link Extension', () => {
 
     // Setup platform mock
     const mockEditor = {
+      getCursor: jest.fn(() => ({ line: 0, ch: 0 })),
+      getLine: jest.fn(() => ''),
       replaceSelection: jest.fn(),
     };
     plugin.platform = {
