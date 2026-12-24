@@ -1,6 +1,10 @@
 /** @jest-environment jsdom */
 import { UIService } from '../../src/services/ui.service';
 import { LoadingStatus, LibraryState } from '../../src/library/library-state';
+import {
+  linkAliasMath,
+  renderLinkAliasMath,
+} from '../../src/ui/link-alias-math';
 
 const mockNotificationsShow = jest.fn();
 
@@ -84,6 +88,8 @@ function makePlugin(initialState: LibraryState) {
     }),
     registerEditorSuggest: jest.fn(),
     registerView: jest.fn(),
+    registerMarkdownPostProcessor: jest.fn(),
+    registerEditorExtension: jest.fn(),
     addRibbonIcon: jest.fn(),
     libraryService: {
       store: {
@@ -716,6 +722,22 @@ describe('UIService', () => {
       const action = lastCall[1];
       expect(action.selectedText).toBe('injected text');
     });
+  });
+
+  // Without the registration every other test of the formulas still passes,
+  // while no link in the app shows one.
+  it('renders formulas in link aliases in both views', () => {
+    const { plugin } = makePlugin({
+      status: LoadingStatus.Idle,
+      parseErrors: [],
+    });
+
+    new UIService(plugin as never).init();
+
+    expect(plugin.registerMarkdownPostProcessor).toHaveBeenCalledWith(
+      renderLinkAliasMath,
+    );
+    expect(plugin.registerEditorExtension).toHaveBeenCalledWith(linkAliasMath);
   });
 
   describe('dispose', () => {
