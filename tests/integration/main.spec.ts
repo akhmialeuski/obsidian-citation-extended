@@ -435,7 +435,7 @@ describe('CitationPlugin', () => {
       expect(result.ok).toBe(false);
     });
 
-    it('returns sanitized title', async () => {
+    it('returns the title as written', async () => {
       plugin.settings = {
         databases: [{ name: 'Test', path: 'test.bib', type: 'biblatex' }],
         templateProfiles: [],
@@ -459,8 +459,7 @@ describe('CitationPlugin', () => {
       const result = plugin.citationService.getTitleForCitekey('key1');
       expect(result.ok).toBe(true);
       if (result.ok) {
-        // Colon should be replaced with _
-        expect(result.value).toBe('Title_ Test');
+        expect(result.value).toBe('Title: Test');
       }
     });
   });

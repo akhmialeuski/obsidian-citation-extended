@@ -1,6 +1,5 @@
 import type { ILibraryService, ITemplateService } from '../container';
 import type { IContentTemplateResolver } from './content-template-resolver';
-import type { CitationsPluginSettings } from '../ui/settings/settings';
 import {
   Entry,
   Result,
@@ -10,7 +9,6 @@ import {
   LibraryNotReadyError,
   EntryNotFoundError,
 } from '../core';
-import { DISALLOWED_FILENAME_CHARACTERS_RE } from '../util';
 
 /**
  * Application-level service encapsulating all citation business logic.
@@ -22,6 +20,7 @@ import { DISALLOWED_FILENAME_CHARACTERS_RE } from '../util';
 export interface ICitationService {
   getEntry(citekey: string): Result<Entry, CitationError>;
 
+  /** The note title as written. A file name made from it may differ. */
   getTitleForCitekey(citekey: string): Result<string, CitationError>;
 
   getInitialContentForCitekey(
@@ -41,7 +40,6 @@ export class CitationService implements ICitationService {
     private libraryService: ILibraryService,
     private templateService: ITemplateService,
     private contentTemplateResolver: IContentTemplateResolver,
-    private settings: CitationsPluginSettings,
   ) {}
 
   getEntry(citekey: string): Result<Entry, CitationError> {
@@ -65,15 +63,7 @@ export class CitationService implements ICitationService {
     const variables = this.templateService.getTemplateVariables(
       entryResult.value,
     );
-    const titleResult = this.templateService.getTitle(variables);
-    if (!titleResult.ok) return titleResult;
-
-    return ok(
-      titleResult.value.replace(
-        DISALLOWED_FILENAME_CHARACTERS_RE,
-        this.settings.filenameSanitizationReplacement,
-      ),
-    );
+    return this.templateService.getTitle(variables);
   }
 
   async getInitialContentForCitekey(

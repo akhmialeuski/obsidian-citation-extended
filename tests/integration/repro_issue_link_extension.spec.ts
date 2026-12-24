@@ -105,6 +105,8 @@ describe('Bug Reproduction: Incorrect Markdown Link Extension', () => {
 
     // Setup platform mock
     const mockEditor = {
+      getCursor: jest.fn(() => ({ line: 0, ch: 0 })),
+      getLine: jest.fn(() => ''),
       replaceSelection: jest.fn(),
     };
     plugin.platform = {
@@ -150,6 +152,7 @@ describe('Bug Reproduction: Incorrect Markdown Link Extension', () => {
     plugin.noteService.getOrCreateLiteratureNoteFile = jest
       .fn()
       .mockResolvedValue(mockFile);
+    plugin.noteService.getPathForCitekey = jest.fn(() => mockFile.path);
 
     plugin.libraryService = {
       isLibraryLoading: false,
