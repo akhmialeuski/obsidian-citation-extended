@@ -260,7 +260,7 @@ created: "[[{{currentDate}}]]"
 
 ## Author Helpers
 
-Work with the `entry.author` array — a list of CSL Name objects containing `family` (last name), `given` (first name), and `literal` (display name) fields.
+Work with the `entry.author` array — a list of CSL Name objects containing `family` (last name), `given` (first name), `prefix`, `suffix`, and `literal` (the name of an organization) fields.
 
 ### `formatNames`
 

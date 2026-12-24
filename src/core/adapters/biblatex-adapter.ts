@@ -1,7 +1,10 @@
-import { Entry as EntryDataBibLaTeX } from '@retorquere/bibtex-parser';
+import {
+  Entry as EntryDataBibLaTeX,
+  type Name,
+} from '@retorquere/bibtex-parser';
 export { Entry as EntryDataBibLaTeX } from '@retorquere/bibtex-parser';
 
-import { Author, Entry } from '../types/entry';
+import { Author, Entry, formatAuthorName } from '../types/entry';
 import { EntryDataCSL } from './csl-adapter';
 import { HayagrivaEntryData } from './hayagriva-adapter';
 import { ReadwiseEntryData } from './readwise-adapter';
@@ -18,6 +21,18 @@ export function isEntryDataBibLaTeX(
   entry: EntryData,
 ): entry is EntryDataBibLaTeX {
   return (entry as EntryDataBibLaTeX).key !== undefined;
+}
+
+/** Carry every part of a parsed name over, so none is lost for display. */
+function toAuthor(name: Name): Author {
+  return name.literal
+    ? { literal: name.literal }
+    : {
+        given: name.firstName,
+        prefix: name.prefix,
+        family: name.lastName,
+        suffix: name.suffix,
+      };
 }
 
 export class EntryBibLaTeXAdapter extends Entry {
@@ -174,21 +189,11 @@ export class EntryBibLaTeXAdapter extends Entry {
   }
 
   private computeAuthorString(): string | undefined {
-    if (this.data.creators.author) {
-      const names = this.data.creators.author.map((name) => {
-        if (name.literal) return name.literal;
-        const parts = [name.firstName, name.prefix, name.lastName, name.suffix];
-        // Drop any null parts and join
-        return parts.filter((x) => x).join(' ');
-      });
-      return names.join(', ');
-    } else if (this.data.creators.editor) {
-      const names = this.data.creators.editor.map((name) => {
-        if (name.literal) return name.literal;
-        const parts = [name.firstName, name.prefix, name.lastName, name.suffix];
-        // Drop any null parts and join
-        return parts.filter((x) => x).join(' ');
-      });
+    const { author, editor } = this.data.creators;
+    if (author) {
+      return author.map(toAuthor).map(formatAuthorName).join(', ');
+    } else if (editor) {
+      const names = editor.map(toAuthor).map(formatAuthorName);
       return `${names.join(', ')} (Eds.)`;
     } else {
       return this.data.fields.author?.join(', ');
@@ -218,9 +223,6 @@ export class EntryBibLaTeXAdapter extends Entry {
   }
 
   get author(): Author[] {
-    return this.data.creators.author?.map((a) => ({
-      given: a.firstName,
-      family: a.lastName,
-    }));
+    return this.data.creators.author?.map(toAuthor);
   }
 }

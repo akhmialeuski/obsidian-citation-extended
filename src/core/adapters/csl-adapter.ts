@@ -1,12 +1,25 @@
-import { Author, Entry } from '../types/entry';
+import { Author, Entry, formatAuthorName } from '../types/entry';
+
+/** A name as CSL-JSON stores it, with the particles under their CSL keys. */
+interface CslName extends Omit<Author, 'prefix'> {
+  'dropping-particle'?: string;
+  'non-dropping-particle'?: string;
+}
+
+/** Zotero exports "van der Berg" as a family name and a separate particle. */
+function toAuthor(name: CslName): Author {
+  const particles = [name['dropping-particle'], name['non-dropping-particle']];
+
+  return { ...name, prefix: particles.filter(Boolean).join(' ') || undefined };
+}
 
 export interface EntryDataCSL {
   id: string;
   type: string;
 
   abstract?: string;
-  author?: Author[];
-  editor?: Author[];
+  author?: CslName[];
+  editor?: CslName[];
   'container-title'?: string;
   DOI?: string;
   ISBN?: string;
@@ -90,8 +103,10 @@ export class EntryCSLAdapter extends Entry {
   get abstract(): string | undefined {
     return this.data.abstract;
   }
+
+  /** Memoized structured authors, so the names are mapped only once. */
   get author(): Author[] | undefined {
-    return this.data.author;
+    return this.memo('author', () => this.data.author?.map(toAuthor));
   }
 
   /** Memoized author string — the map+join is computed only once. */
@@ -100,14 +115,13 @@ export class EntryCSLAdapter extends Entry {
   }
 
   private computeAuthorString(): string | null {
-    if (this.data.author) {
-      return this.data.author
-        .map((a) => a.literal || `${a.given || ''} ${a.family || ''}`.trim())
-        .join(', ');
+    if (this.author) {
+      return this.author.map(formatAuthorName).join(', ');
     }
     if (this.data.editor) {
       const editors = this.data.editor
-        .map((a) => a.literal || `${a.given || ''} ${a.family || ''}`.trim())
+        .map(toAuthor)
+        .map(formatAuthorName)
         .join(', ');
       return `${editors} (Eds.)`;
     }
