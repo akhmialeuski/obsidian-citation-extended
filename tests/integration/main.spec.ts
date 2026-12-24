@@ -28,6 +28,8 @@ jest.mock(
       addCommand() {}
       registerEditorSuggest() {}
       registerView() {}
+      registerMarkdownPostProcessor() {}
+      registerEditorExtension() {}
       addRibbonIcon() {}
     },
     FileSystemAdapter: class {},

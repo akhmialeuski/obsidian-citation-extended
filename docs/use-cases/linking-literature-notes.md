@@ -80,6 +80,27 @@ This is different from inserting a citation (`[@citekey]`). A literature note li
    [LeCun, Bengio, Hinton (2015)](Reading notes/@lecun2015.md)
    ```
 
+### Links to Titles with Formulas
+
+A title such as `$\ensuremath{\psi}(2S)$ Suppression in Pb-Pb Collisions` cannot be a file name as it is, because a file name holds no backslash. With the note title template `{{title}}`, the command therefore adds the title as the alias:
+
+```markdown
+[[$_ensuremath{_psi}(2S)$ Suppression in Pb-Pb Collisions|$\ensuremath{\psi}(2S)$ Suppression in Pb-Pb Collisions]]
+```
+
+Obsidian prints an alias as plain text. The plugin renders the formulas in it, in Live Preview and in Reading view:
+
+![A note in Live Preview with two links whose aliases show formulas](../images/link-alias-formulas.png)
+
+- **Every wiki link with an alias** is covered, also one you typed or picked from the `[[` suggestions. No setting is needed.
+- **Formulas** follow the dollar sign rule described in [Searching Effectively](searching-effectively.md#titles-with-formulas-and-rich-text), so `$5 and $10` stays text.
+- **Editing**: place the cursor in the link to see and change its source. The search in the note (`Ctrl+F`) shows the source of a link it finds something in as well.
+- **In a table**: the command writes the `|` of the link as `\|`, because a plain `|` would end the cell. This works in rows that start with a `|`. A `|` in a formula becomes `\vert`, which looks the same, because `\|` is a norm in LaTeX. Obsidian shows the backslash of a `\|` elsewhere in the title.
+- **Not covered**: Obsidian draws the Properties panel, the quick switcher and the `[[` suggestions itself, so an alias keeps its source there. A link without an alias shows the file name.
+- **A title that contains `]]` or `[[`** is not added as the alias, because Obsidian would not read the link as a whole. When a title or your display template ends with `]`, the command writes a space after it, as in `[[note|[Smith, 2023] ]]`. Obsidian does not show this space in Reading view.
+- **Rich text tags** of Zotero, such as `<i>` and `<sub>`, are left out of the alias, because Obsidian would show them as text. `H<sub>2</sub>O` becomes `H2O`.
+- **A Hayagriva title with a formula** is not added as the alias either. Hayagriva writes math in Typst syntax, and an alias is rendered as LaTeX.
+
 ## Template Setup
 
 The display text template is configured in **Settings > Citation Extended > Markdown citation templates > Literature note link display template**. This is a single-line Handlebars template with access to all entry variables.
