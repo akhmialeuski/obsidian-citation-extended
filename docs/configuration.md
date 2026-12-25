@@ -274,7 +274,7 @@ When generating filenames for literature notes, characters that are not allowed 
 | `-`         | `Title: Subtitle`  | `Title- Subtitle`  |
 | (empty)     | `Title: Subtitle`  | `Title Subtitle`   |
 
-This setting also applies when slashes in data values are replaced to prevent unintended subdirectories, and when batch updates generate filenames via the citation service.
+This setting also applies when slashes in data values are replaced to prevent unintended subdirectories.
 
 ### Note update mode
 
