@@ -175,6 +175,14 @@ Type the beginning of a word, and entries matching that prefix appear.
 
 Titles in physics, mathematics and biology often carry LaTeX math or Zotero's rich text tags. The search modal and the inline `[@` suggestions render both, so you read the title as it was published. No setting is needed.
 
+![Search modal with formulas and an italic species name rendered in the titles](../images/search-modal-formulas.png)
+
+The suggestions that open after `[@` in a note show the same titles:
+
+![Inline suggestions after typing \[@pentaq, with the formulas of both titles rendered](../images/inline-autocomplete-formulas.png)
+
+The title itself is not changed in the database:
+
 | Title in the database                                     | Shown in the results                  |
 | --------------------------------------------------------- | ------------------------------------- |
 | `$\ensuremath{\psi}(2S)$ Suppression in Pb-Pb Collisions` | ψ(2S) Suppression in Pb-Pb Collisions |

@@ -77,7 +77,7 @@ Suggests matching references as you type a citation directly in the editor, with
 
 **How it works:** Start typing `@smit` mid-sentence and a popover lists matching references. Select one and the configured citation (e.g. `[@smith2023]`) is inserted in place of what you typed.
 
-![Inline autocomplete popover after typing [@de in a note](images/inline-autocomplete.png)
+![Inline autocomplete popover after typing \[@de in a note](images/inline-autocomplete.png)
 
 ## References Sidebar
 
@@ -213,6 +213,8 @@ The search modal supports:
 - **Prefix matching** (typing "smith" matches "Smith2023", "Smithson2021", etc.)
 - **Configurable sort order**: default, by year (newest/oldest first), by author (A-Z)
 - **Rendered titles**: LaTeX math between dollar signs and Zotero's rich text tags appear formatted instead of as source, here and in the inline `[@` suggestions. See [Searching Effectively: Titles with Formulas](use-cases/searching-effectively.md#titles-with-formulas-and-rich-text)
+
+![Search modal with formulas and an italic species name rendered in the titles](images/search-modal-formulas.png)
 
 The search index is rebuilt each time the library loads. The build runs inside a background Web Worker (with an asynchronous chunked fallback), so even very large libraries never freeze the Obsidian UI. While a rebuild is in progress, searches keep working against the previous index. The search modal also stays fully usable during background library reloads, serving results from the last loaded data.
 
