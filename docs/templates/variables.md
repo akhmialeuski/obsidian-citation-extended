@@ -14,7 +14,7 @@ These shortcuts are mapped from each bibliography entry at render time. Every en
 | `{{title}}` | Full title | `The Art of Code` |
 | `{{titleShort}}` | Abbreviated title (if available) | `Art of Code` |
 | `{{authorString}}` | Comma-separated author names | `John Smith, Jane Doe` |
-| `{{lastname}}` | Family name of the **first** author | `Smith` |
+| `{{lastname}}` | Family name of the **first** author, or the organization when the first author is one | `Smith` |
 | `{{year}}` | Publication year (as string) | `2020` |
 | `{{date}}` | Publication date formatted as `YYYY-MM-DD` | `2020-01-15` |
 | `{{type}}` | CSL reference type | `article-journal` |
@@ -264,21 +264,26 @@ The `entry.author` field is an array of objects with these properties:
 |----------|-------------|---------|
 | `family` | Last name / family name | `Smith` |
 | `given` | First name / given name | `John` |
+| `prefix` | Name particle, when the source keeps it apart from the family name | `van der` |
+| `suffix` | Name suffix | `Jr.` |
 | `literal` | Display name (when family/given are not separate) | `World Health Organization` |
 
 Use with `formatNames` helper or iterate with `{{#each entry.author}}`:
 
 ```handlebars
 {{#each entry.author}}
-- {{this.given}} {{this.family}}
+- {{#if this.literal}}{{this.literal}}{{else}}{{this.given}} {{#if this.prefix}}{{this.prefix}} {{/if}}{{this.family}}{{#if this.suffix}} {{this.suffix}}{{/if}}{{/if}}
 {{/each}}
 ```
 
 **Output:**
 ```
+- World Health Organization
 - John Smith
 - Jane Doe
 ```
+
+An organization has only `literal`, so a template that prints just `given` and `family` leaves its line empty.
 
 ### Readwise scalar fields (`entry.*`)
 

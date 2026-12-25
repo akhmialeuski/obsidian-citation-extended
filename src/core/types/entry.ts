@@ -3,8 +3,33 @@ import type { Annotation, AttachmentRef } from './annotation';
 
 export interface Author {
   given?: string;
+  /** Name particle such as "van der", kept apart from the family name. */
+  prefix?: string;
   family?: string;
+  /** Name suffix such as "Jr.". */
+  suffix?: string;
+  /** The whole name of an organization, set instead of the other parts. */
   literal?: string;
+}
+
+/** A particle written together with the family name, such as "d'" or "al-". */
+const JOINED_PREFIX = /[-'\u2019\u02bb]$/;
+
+/**
+ * The display form of one author. The BibLaTeX, CSL-JSON and Hayagriva author
+ * strings and {@link Entry.displayAuthors} are built from it, so for them a
+ * shortened list matches the start of the full one. Readwise keeps the author
+ * string of the source as it is.
+ */
+export function formatAuthorName(author: Author): string {
+  const { literal, given, prefix = '', family, suffix } = author;
+  if (literal) return literal;
+
+  const surname = [prefix, family]
+    .filter(Boolean)
+    .join(JOINED_PREFIX.test(prefix) ? '' : ' ');
+
+  return [given, surname, suffix].filter(Boolean).join(' ');
 }
 
 /** Fields extracted from an entry for full-text search indexing. */
@@ -313,9 +338,7 @@ export abstract class Entry {
     if (!maxCount || !this.author || this.author.length <= maxCount) {
       return this.authorString || '';
     }
-    const names = this.author
-      .slice(0, maxCount)
-      .map((a) => [a.given, a.family].filter(Boolean).join(' '));
+    const names = this.author.slice(0, maxCount).map(formatAuthorName);
     return names.join(', ') + ' et al.';
   }
 

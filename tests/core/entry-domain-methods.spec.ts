@@ -106,6 +106,36 @@ describe('Entry domain methods', () => {
       expect(entry.displayAuthors(3)).toBe('A First, B Second, C Third et al.');
     });
 
+    it('shows an author that has only a literal name', () => {
+      const entry = new TestEntry({
+        authorString: 'WHO, A First, B Second',
+        author: [
+          { literal: 'WHO' },
+          { given: 'A', family: 'First' },
+          { given: 'B', family: 'Second' },
+        ],
+      });
+      expect(entry.displayAuthors(2)).toBe('WHO, A First et al.');
+    });
+
+    // Zotero splits such a particle off without a space, so none is added back.
+    it.each([
+      ["d'", 'Alembert', "d'Alembert"],
+      ['d\u2019', 'Alembert', 'd\u2019Alembert'],
+      ['\u02bb', 'Ali', '\u02bbAli'],
+      ['al-', 'Farabi', 'al-Farabi'],
+      ['van der', 'Berg', 'van der Berg'],
+    ])('joins the prefix "%s" to "%s"', (prefix, family, surname) => {
+      const entry = new TestEntry({
+        authorString: null,
+        author: [
+          { given: 'J', prefix, family },
+          { given: 'A', family: 'First' },
+        ],
+      });
+      expect(entry.displayAuthors(1)).toBe(`J ${surname} et al.`);
+    });
+
     it('returns empty string when no authorString', () => {
       const entry = new TestEntry({
         authorString: null,

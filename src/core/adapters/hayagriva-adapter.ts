@@ -1,4 +1,4 @@
-import { Author, Entry } from '../types/entry';
+import { Author, Entry, formatAuthorName } from '../types/entry';
 
 /**
  * Raw shape of a Hayagriva YAML entry after parsing.
@@ -118,13 +118,7 @@ export class HayagrivaAdapter extends Entry {
   get authorString(): string | null {
     return this.memo('authorString', () => {
       const authors = this.author;
-      return !authors
-        ? null
-        : authors
-            .map(
-              (a) => a.literal || `${a.given || ''} ${a.family || ''}`.trim(),
-            )
-            .join(', ');
+      return !authors ? null : authors.map(formatAuthorName).join(', ');
     });
   }
 

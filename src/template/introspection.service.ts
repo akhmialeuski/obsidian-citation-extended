@@ -17,7 +17,8 @@ const KNOWN_VARIABLE_DESCRIPTIONS: Record<string, string> = {
   collections:
     'Zotero collection names the entry belongs to (Better BibTeX with "Export collections" enabled). Iterate with {{#each collections}}',
   language: 'Language code (e.g. en, ru)',
-  lastname: 'Family name of the first author',
+  lastname:
+    'Family name of the first author, or the organization when the first author is one',
   note: '',
   page: 'Page or page range',
   publisher: '',

@@ -286,7 +286,7 @@ Smith, Jones (2023). *Attention Is All You Need: A Survey*. Nature Machine Intel
 
 ## Author Formatting Recipes
 
-Short snippets for common author formatting patterns. The `formatNames` helper accepts the `entry.author` array (a list of CSL Name objects with `family`, `given`, and `literal` fields) and formats them according to the `max` and `connector` options.
+Short snippets for common author formatting patterns. The `formatNames` helper accepts the `entry.author` array (a list of CSL Name objects with `family`, `given`, `prefix`, `suffix`, and `literal` fields) and formats them according to the `max` and `connector` options.
 
 **First author et al., Year** — collapses multiple authors into "First et al.":
 ```handlebars
@@ -300,9 +300,9 @@ Short snippets for common author formatting patterns. The `formatNames` helper a
 ```
 → `Smith, Jones, and Lee`
 
-**Last names only** — manual iteration over the author array for full control:
+**Last names only** — manual iteration over the author array for full control, with the name of an organization in place of a last name:
 ```handlebars
-{{#each entry.author}}{{this.family}}{{#unless @last}}, {{/unless}}{{/each}}
+{{#each entry.author}}{{#if this.literal}}{{this.literal}}{{else}}{{this.family}}{{/if}}{{#unless @last}}, {{/unless}}{{/each}}
 ```
 → `Smith, Jones, Lee`
 
