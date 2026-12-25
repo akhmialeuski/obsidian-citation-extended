@@ -11,8 +11,10 @@ import { UpdateCurrentNoteAction } from '../../../../src/application/actions/upd
 import { ReplaceSelectionWithTemplateAction } from '../../../../src/application/actions/replace-selection-with-template.action';
 import { TemplateSelectionDialog } from '../../../../src/application/template-selection-dialog';
 import { ActionContext } from '../../../../src/application/actions/action.types';
+import { HayagrivaAdapter } from '../../../../src/core';
 import { LiteratureNoteNotFoundError } from '../../../../src/core/errors';
 import type { IContentTemplateResolver } from '../../../../src/application/content-template-resolver';
+import { normalizePathLikeObsidian } from '../../../helpers/normalize-path';
 
 jest.mock(
   'obsidian',
@@ -65,13 +67,14 @@ function makeCtx(): ActionContext & { _editor: any } {
         fileToLinktext: jest.fn(() => 'link'),
         openUrl: jest.fn(),
       },
+      normalizePath: normalizePathLikeObsidian,
       notifications: { show: jest.fn() },
     },
     noteService: {
       openLiteratureNote: jest.fn().mockResolvedValue(undefined),
       getOrCreateLiteratureNoteFile: jest
         .fn()
-        .mockResolvedValue({ path: 'note.md', name: 'note.md' }),
+        .mockResolvedValue({ path: 'Title.md', name: 'Title.md' }),
       findExistingLiteratureNoteFile: jest.fn(() => null),
     },
     libraryService: {
@@ -85,6 +88,7 @@ function makeCtx(): ActionContext & { _editor: any } {
       autoCreateNoteOnCitation: false,
       disableAutomaticNoteCreation: false,
       literatureNoteLinkDisplayTemplate: '',
+      literatureNoteTitleTemplate: '{{title}}',
       noteUpdateMode: 'sync',
       updateConfirmation: 'conflicts',
     },
@@ -1402,14 +1406,258 @@ describe('InsertNoteLinkAction (additional)', () => {
     expect(ctx.citationService.getEntry).not.toHaveBeenCalled();
   });
 
-  it('wiki link without alias when display text matches title', async () => {
-    // No display template, useMarkdownLinks=false => displayText = titleResult.value = "Title"
-    // fileToLinktext returns "link", title is "Title" => displayText === title => no alias
+  it('wiki link without alias when the note is named after the title', async () => {
     const entry = makeEntry();
 
     await action.onChoose(entry as never);
 
     expect(ctx._editor.replaceSelection).toHaveBeenCalledWith('[[link]]');
+  });
+
+  describe('when the file name differs from the title', () => {
+    /** The title of the entry, and the name its note got from it. */
+    function useTitle(title: string, fileName: string): void {
+      (ctx.citationService.getTitleForCitekey as jest.Mock).mockReturnValue({
+        ok: true,
+        value: title,
+      });
+      (
+        ctx.noteService.getOrCreateLiteratureNoteFile as jest.Mock
+      ).mockResolvedValue({ path: `${fileName}.md`, name: `${fileName}.md` });
+    }
+
+    // A file name cannot hold a backslash, so without the alias the link shows
+    // `$_psi$`, which is no formula any more.
+    it('shows the title of a note whose name lost its formula', async () => {
+      useTitle('$\\psi(2S)$ Suppression', '$_psi(2S)$ Suppression');
+      (ctx.citationService.getEntry as jest.Mock).mockReturnValue({
+        ok: true,
+        value: makeEntry({ hasTexTitle: () => true }),
+      });
+
+      await action.onChoose(makeEntry() as never);
+
+      expect(ctx._editor.replaceSelection).toHaveBeenCalledWith(
+        '[[link|$\\psi(2S)$ Suppression]]',
+      );
+    });
+
+    it('puts a title with a line break on one line', async () => {
+      useTitle('Deep learning:\na review ', 'Deep learning_ a review');
+
+      await action.onChoose(makeEntry() as never);
+
+      expect(ctx._editor.replaceSelection).toHaveBeenCalledWith(
+        '[[link|Deep learning: a review]]',
+      );
+    });
+
+    // Obsidian makes a plain space of a non-breaking one in a file name, and
+    // composes accents. The link already reads like the title then.
+    it.each([
+      ['a non-breaking space', 'A boson at 125\u00a0GeV', 'A boson at 125 GeV'],
+      ['a decomposed accent', 'Poincare\u0301 maps', 'Poincar\u00e9 maps'],
+    ])('adds no alias for %s', async (_name, title, fileName) => {
+      useTitle(title, fileName);
+
+      await action.onChoose(makeEntry() as never);
+
+      expect(ctx._editor.replaceSelection).toHaveBeenCalledWith('[[link]]');
+    });
+
+    // Obsidian prints an alias as plain text, so a tag would be read as such.
+    it.each([
+      [
+        'without the tags of Zotero',
+        'Role of <i>TP53</i> in H<sub>2</sub>O',
+        'Role of TP53 in H2O',
+      ],
+      [
+        'with a tag that is not one of them',
+        '<span class="nocase">Der <span lang="de">Berg</span></span> & <x>',
+        'Der <span lang="de">Berg</span> & <x>',
+      ],
+    ])('shows a title %s', async (_name, title, alias) => {
+      useTitle(title, 'Name');
+
+      await action.onChoose(makeEntry() as never);
+
+      expect(ctx._editor.replaceSelection).toHaveBeenCalledWith(
+        `[[link|${alias}]]`,
+      );
+    });
+
+    // A link ends at its first `]]`, and Reading view refuses a `[[` in it.
+    it.each(['An end ]] inside', 'Synthesis of [[Cp]2Ru] here'])(
+      'leaves out a title the link syntax cannot hold: %s',
+      async (title) => {
+        useTitle(title, 'Name');
+
+        await action.onChoose(makeEntry() as never);
+
+        expect(ctx._editor.replaceSelection).toHaveBeenCalledWith('[[link]]');
+      },
+    );
+
+    // Obsidian trims both parts of a link, so the space is not shown. Without it
+    // the last bracket would become a part of the closing `]]`.
+    it('keeps the bracket at the end of a title inside the link', async () => {
+      useTitle('What is: [this]', 'What is_ [this]');
+
+      await action.onChoose(makeEntry() as never);
+
+      expect(ctx._editor.replaceSelection).toHaveBeenCalledWith(
+        '[[link|What is: [this] ]]',
+      );
+    });
+
+    it('keeps the bracket at the end of the display template', async () => {
+      (
+        ctx.settings as { literatureNoteLinkDisplayTemplate: string }
+      ).literatureNoteLinkDisplayTemplate = '[{{authorString}}, {{year}}]';
+      (ctx.templateService.render as jest.Mock).mockReturnValue({
+        ok: true,
+        value: '[Smith, 2023]',
+      });
+
+      await action.onChoose(makeEntry() as never);
+
+      expect(ctx._editor.replaceSelection).toHaveBeenCalledWith(
+        '[[link|[Smith, 2023] ]]',
+      );
+    });
+
+    it('keeps the bracket at the end of a note name inside the link', async () => {
+      useTitle('[Treatment of asthma]', '[Treatment of asthma]');
+      (ctx.platform.workspace.fileToLinktext as jest.Mock).mockReturnValue(
+        '[Treatment of asthma]',
+      );
+
+      await action.onChoose(makeEntry() as never);
+
+      expect(ctx._editor.replaceSelection).toHaveBeenCalledWith(
+        '[[[Treatment of asthma] ]]',
+      );
+    });
+
+    // An alias is typeset as TeX, and Hayagriva writes math in Typst syntax.
+    it.each([
+      ['leaves out', 'Maps $f : A -> B$', 'Maps $f _ A -_ B$', '[[link]]'],
+      ['shows', 'Maps: a review', 'Maps_ a review', '[[link|Maps: a review]]'],
+    ])(
+      '%s the Hayagriva title %s',
+      async (_verb, title, fileName, expected) => {
+        useTitle(title, fileName);
+        const entry = new HayagrivaAdapter({
+          id: 'maps2024',
+          type: 'article',
+          title,
+        });
+        (ctx.citationService.getEntry as jest.Mock).mockReturnValue({
+          ok: true,
+          value: entry,
+        });
+
+        await action.onChoose(entry);
+
+        expect(ctx._editor.replaceSelection).toHaveBeenCalledWith(expected);
+      },
+    );
+
+    // A `|` ends the cell of a table, so the link would be torn in two.
+    it.each(['| one | two |', '> | one | two |'])(
+      'escapes the bar of the alias in the table row %s',
+      async (row) => {
+        ctx._editor.getLine.mockReturnValue(row);
+        useTitle('Deep learning: a review', 'Deep learning_ a review');
+
+        await action.onChoose(makeEntry() as never);
+
+        expect(ctx._editor.replaceSelection).toHaveBeenCalledWith(
+          '[[link\\|Deep learning: a review]]',
+        );
+      },
+    );
+
+    // Obsidian leaves the backslash of a `\|` in the link, and TeX reads that as
+    // a norm. An absolute value is therefore written with a macro, while a norm
+    // is right as it is. A second backslash would end the cell.
+    it.each([
+      [
+        'an absolute value',
+        'Bounds: $|u|$ and $|V_{cb}|$',
+        'Bounds: $\\vert u\\vert$ and $\\vert V_{cb}\\vert$',
+      ],
+      ['a norm', 'Bounds: $\\|u\\|$', 'Bounds: $\\|u\\|$'],
+      [
+        'a bar after a line break',
+        'Bounds: $a\\\\|b$',
+        'Bounds: $a\\\\\\vert b$',
+      ],
+      ['a bar outside a formula', 'Bounds: P(A|B)', 'Bounds: P(A\\|B)'],
+    ])('keeps %s in a table row', async (_name, title, alias) => {
+      ctx._editor.getLine.mockReturnValue('| one | two |');
+      useTitle(title, 'Bounds');
+      (ctx.citationService.getEntry as jest.Mock).mockReturnValue({
+        ok: true,
+        value: makeEntry({ hasTexTitle: () => true }),
+      });
+
+      await action.onChoose(makeEntry() as never);
+
+      expect(ctx._editor.replaceSelection).toHaveBeenCalledWith(
+        `[[link\\|${alias}]]`,
+      );
+    });
+
+    it('writes an absolute value as it is outside a table', async () => {
+      useTitle('Bounds: $|u|$', 'Bounds');
+      (ctx.citationService.getEntry as jest.Mock).mockReturnValue({
+        ok: true,
+        value: makeEntry({ hasTexTitle: () => true }),
+      });
+
+      await action.onChoose(makeEntry() as never);
+
+      expect(ctx._editor.replaceSelection).toHaveBeenCalledWith(
+        '[[link|Bounds: $|u|$]]',
+      );
+    });
+
+    it.each([
+      ['A | B', 'A \\| B'],
+      ['Bounds for $|u|$', 'Bounds for $\\vert u\\vert$'],
+    ])(
+      'keeps the text %s of a Markdown link in a table row',
+      async (text, written) => {
+        ctx._editor.getLine.mockReturnValue('| one | two |');
+        (ctx.platform.workspace.getConfig as jest.Mock).mockReturnValue(true);
+        (
+          ctx.settings as { literatureNoteLinkDisplayTemplate: string }
+        ).literatureNoteLinkDisplayTemplate = '{{title}}';
+        (ctx.templateService.render as jest.Mock).mockReturnValue({
+          ok: true,
+          value: text,
+        });
+
+        await action.onChoose(makeEntry() as never);
+
+        expect(ctx._editor.replaceSelection).toHaveBeenCalledWith(
+          `[${written}](link)`,
+        );
+      },
+    );
+
+    it('keeps the note name when the title template makes folders', async () => {
+      (
+        ctx.settings as { literatureNoteTitleTemplate: string }
+      ).literatureNoteTitleTemplate = '{{type}}/{{title}}';
+      useTitle('article/A: B', 'A_ B');
+
+      await action.onChoose(makeEntry() as never);
+
+      expect(ctx._editor.replaceSelection).toHaveBeenCalledWith('[[link]]');
+    });
   });
 });
 

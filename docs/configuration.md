@@ -274,7 +274,7 @@ When generating filenames for literature notes, characters that are not allowed 
 | `-`         | `Title: Subtitle`  | `Title- Subtitle`  |
 | (empty)     | `Title: Subtitle`  | `Title Subtitle`   |
 
-This setting also applies when slashes in data values are replaced to prevent unintended subdirectories, and when batch updates generate filenames via the citation service.
+This setting also applies when slashes in data values are replaced to prevent unintended subdirectories.
 
 ### Note update mode
 
@@ -399,7 +399,7 @@ When **on**: inserting a citation also creates the literature note file if it do
 Controls the display text shown in links inserted by the **Insert literature note link** command. Leave empty to use the defaults:
 
 - **Markdown links** (`[display](path)`): display text = citekey (e.g. `[smith2023](notes/smith2023.md)`)
-- **Wiki links** (`[[path]]`): display text = note title
+- **Wiki links** (`[[path]]`): display text = note title. When the note's file name differs from the title, the title is added as the alias (e.g. `[[Attention_ A Survey|Attention: A Survey]]`), unless the title template places notes in subfolders
 
 When a template is set, it is rendered with all template variables (just like citation templates) and used as the display text for both link formats. For wiki links, the alias syntax `[[path|display]]` is used.
 

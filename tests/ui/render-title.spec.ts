@@ -166,7 +166,7 @@ describe('renderTitle: formulas', () => {
 
     expect(el.textContent).toBe('Mass $m_H$');
     expect(consoleError).toHaveBeenCalledWith(
-      'Citation plugin: failed to render math in a title',
+      'Citation plugin: failed to render math',
       error,
     );
     consoleError.mockRestore();

@@ -1,8 +1,4 @@
-import {
-  WorkerManager,
-  DISALLOWED_FILENAME_CHARACTERS_RE,
-  DISALLOWED_SEGMENT_CHARACTERS_RE,
-} from '../src/util';
+import { WorkerManager, DISALLOWED_SEGMENT_CHARACTERS_RE } from '../src/util';
 import { WORKER_TASK_KINDS } from '../src/core';
 import type {
   ParseWorkerRequest,
@@ -281,14 +277,6 @@ describe('WorkerManager (pool + RPC)', () => {
 });
 
 describe('Regex constants', () => {
-  it('DISALLOWED_FILENAME_CHARACTERS_RE matches all forbidden chars', () => {
-    const forbidden = '*"\\/<>:|?';
-    for (const ch of forbidden) {
-      expect(ch).toMatch(DISALLOWED_FILENAME_CHARACTERS_RE);
-    }
-    expect('a').not.toMatch(DISALLOWED_FILENAME_CHARACTERS_RE);
-  });
-
   it('DISALLOWED_SEGMENT_CHARACTERS_RE allows forward slash', () => {
     expect('/').not.toMatch(DISALLOWED_SEGMENT_CHARACTERS_RE);
     expect('*').toMatch(DISALLOWED_SEGMENT_CHARACTERS_RE);

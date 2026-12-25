@@ -5,6 +5,7 @@ import { NoteService } from '../../src/notes/note.service';
 import { LibraryService } from '../../src/library/library.service';
 import { InsertNoteLinkAction } from '../../src/application/actions';
 import type { ActionContext } from '../../src/application/actions/action.types';
+import { normalizePathLikeObsidian } from '../helpers/normalize-path';
 
 // Mock Obsidian types
 jest.mock(
@@ -69,6 +70,7 @@ describe('Issue 161: Insert Literature Note Link', () => {
   let mockEditor: {
     replaceSelection: jest.Mock;
     getCursor: jest.Mock;
+    getLine: jest.Mock;
   };
 
   beforeEach(() => {
@@ -87,7 +89,8 @@ describe('Issue 161: Insert Literature Note Link', () => {
     // Setup Mock Editor
     mockEditor = {
       replaceSelection: jest.fn(),
-      getCursor: jest.fn(),
+      getCursor: jest.fn(() => ({ line: 0, ch: 0 })),
+      getLine: jest.fn(() => ''),
     };
     (app.workspace.getActiveViewOfType as jest.Mock).mockReturnValue({
       editor: mockEditor,
@@ -153,6 +156,7 @@ describe('Issue 161: Insert Literature Note Link', () => {
         getConfig: jest.fn().mockReturnValue(false), // useMarkdownLinks = false by default
         fileToLinktext: jest.fn(),
       },
+      normalizePath: normalizePathLikeObsidian,
       notifications: {
         show: jest.fn(),
       },

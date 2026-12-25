@@ -28,6 +28,17 @@ interface PathCacheEntry {
   paths: Map<string, string>;
 }
 
+/**
+ * Matches a literal `/` in a Handlebars template that is outside
+ * of `{{ }}` expressions, which is an intentional path separator.
+ */
+const LITERAL_SLASH_RE = /(?:^|}})[^{]*\/[^{]*(?:{{|$)/;
+
+/** Whether a note title template places notes in subfolders. */
+export function titleTemplateMakesFolders(template: string): boolean {
+  return LITERAL_SLASH_RE.test(template);
+}
+
 export class NoteService implements INoteService {
   private resolveContentTemplate: ContentTemplateResolver;
   /**
@@ -49,12 +60,6 @@ export class NoteService implements INoteService {
     this.resolveContentTemplate =
       resolveContentTemplate ?? (() => Promise.resolve(''));
   }
-
-  /**
-   * Matches a literal `/` in a Handlebars template that is outside
-   * of `{{ }}` expressions — i.e. an intentional path separator.
-   */
-  private static readonly LITERAL_SLASH_RE = /(?:^|}})[^{]*\/[^{]*(?:{{|$)/;
 
   /**
    * Sanitize a rendered title for use as a file path.
@@ -146,9 +151,11 @@ export class NoteService implements INoteService {
     if (!titleResult.ok) {
       throw titleResult.error;
     }
+
     const template = this.settings.literatureNoteTitleTemplate;
-    const hasPathSegments = NoteService.LITERAL_SLASH_RE.test(template);
+    const hasPathSegments = titleTemplateMakesFolders(template);
     const title = this.sanitizeTitlePath(titleResult.value, hasPathSegments);
+
     // Vault paths must always use forward slashes on every OS. Node's
     // platform-specific `path.join` injects backslashes on Windows, which
     // desync note creation (raw path) from lookup (normalized path) and break
@@ -157,6 +164,7 @@ export class NoteService implements INoteService {
       this.settings.literatureNoteFolder,
       `${title}.md`,
     );
+
     cached.paths.set(citekey, notePath);
     return notePath;
   }

@@ -38,13 +38,7 @@ function makeMocks(overrides: Record<string, unknown> = {}) {
     ...(overrides.contentTemplateResolver as Record<string, unknown>),
   };
 
-  const settings = {
-    literatureNoteTitleTemplate: '@{{citekey}}',
-    filenameSanitizationReplacement: '_',
-    ...(overrides.settings as Record<string, unknown>),
-  };
-
-  return { libraryService, templateService, contentTemplateResolver, settings };
+  return { libraryService, templateService, contentTemplateResolver };
 }
 
 function createService(
@@ -55,7 +49,6 @@ function createService(
     mocks.libraryService as never,
     mocks.templateService as never,
     mocks.contentTemplateResolver as never,
-    mocks.settings as never,
   );
 }
 
@@ -112,89 +105,27 @@ describe('CitationService', () => {
       }
     });
 
-    it('sanitizes disallowed filename characters', () => {
-      const mocks = makeMocks();
-      mocks.templateService.getTitle = jest.fn(() => ({
+    // The title is the text of a link. NoteService makes the file name.
+    it('returns the title as written, with characters no file name can hold', () => {
+      const service = createService({
+        templateService: {
+          getTemplateVariables: jest.fn(() => ({})),
+          getTitle: jest.fn(() => ({
+            ok: true,
+            value: '$\\psi$ decays: a/b',
+          })),
+        },
+      });
+      expect(service.getTitleForCitekey('key1')).toEqual({
         ok: true,
-        value: 'Title: with/bad\\chars',
-      }));
-      const service = new CitationService(
-        mocks.libraryService as never,
-        mocks.templateService as never,
-        mocks.contentTemplateResolver as never,
-        mocks.settings as never,
-      );
-      const result = service.getTitleForCitekey('key1');
-      expect(result.ok).toBe(true);
-      if (result.ok) {
-        expect(result.value).not.toContain(':');
-      }
+        value: '$\\psi$ decays: a/b',
+      });
     });
 
     it('returns error when entry not found', () => {
       const service = createService();
       const result = service.getTitleForCitekey('nonexistent');
       expect(result.ok).toBe(false);
-    });
-
-    it('uses space replacement when configured', () => {
-      const service = createService({
-        settings: { filenameSanitizationReplacement: ' ' },
-        templateService: {
-          getTemplateVariables: jest.fn((entry: unknown) => ({
-            citekey: (entry as { id: string }).id,
-          })),
-          getTitle: jest.fn(() => ({
-            ok: true,
-            value: 'Title: Subtitle',
-          })),
-        },
-      });
-      const result = service.getTitleForCitekey('key1');
-      expect(result.ok).toBe(true);
-      if (result.ok) {
-        expect(result.value).toBe('Title  Subtitle');
-      }
-    });
-
-    it('uses dash replacement when configured', () => {
-      const service = createService({
-        settings: { filenameSanitizationReplacement: '-' },
-        templateService: {
-          getTemplateVariables: jest.fn((entry: unknown) => ({
-            citekey: (entry as { id: string }).id,
-          })),
-          getTitle: jest.fn(() => ({
-            ok: true,
-            value: 'Title: Subtitle',
-          })),
-        },
-      });
-      const result = service.getTitleForCitekey('key1');
-      expect(result.ok).toBe(true);
-      if (result.ok) {
-        expect(result.value).toBe('Title- Subtitle');
-      }
-    });
-
-    it('removes characters when replacement is empty string', () => {
-      const service = createService({
-        settings: { filenameSanitizationReplacement: '' },
-        templateService: {
-          getTemplateVariables: jest.fn((entry: unknown) => ({
-            citekey: (entry as { id: string }).id,
-          })),
-          getTitle: jest.fn(() => ({
-            ok: true,
-            value: 'Title: Subtitle',
-          })),
-        },
-      });
-      const result = service.getTitleForCitekey('key1');
-      expect(result.ok).toBe(true);
-      if (result.ok) {
-        expect(result.value).toBe('Title Subtitle');
-      }
     });
   });
 
@@ -214,7 +145,6 @@ describe('CitationService', () => {
         mocks.libraryService as never,
         mocks.templateService as never,
         mocks.contentTemplateResolver as never,
-        mocks.settings as never,
       );
       await service.getInitialContentForCitekey('key1', 'selected text');
       expect(mocks.templateService.getTemplateVariables).toHaveBeenCalledWith(
@@ -255,7 +185,6 @@ describe('CitationService', () => {
         mocks.libraryService as never,
         mocks.templateService as never,
         mocks.contentTemplateResolver as never,
-        mocks.settings as never,
       );
       service.getMarkdownCitation('key1', false, 'selected');
       expect(mocks.templateService.getTemplateVariables).toHaveBeenCalledWith(

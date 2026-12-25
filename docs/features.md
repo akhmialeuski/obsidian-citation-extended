@@ -36,7 +36,8 @@ Inserts a wiki-link or markdown link to a literature note at the cursor position
 - Respects your vault's link format preference (wiki `[[…]]` vs markdown `[…](…)`)
 - If the note doesn't exist, it is created automatically (unless disabled in settings)
 - **Markdown links** use the citekey as display text: `[smith2023](path/to/note.md)`, which preserves special characters (colons, slashes) that would be stripped from filenames
-- **Wiki links** use the note title: `[[Reading notes/@smith2023]]`
+- **Wiki links** use the note title: `[[Reading notes/@smith2023]]`. When the file name differs from the title, because a file name cannot hold a character of it, the title is added as the alias: `[[Attention_ A Survey|Attention: A Survey]]`
+- **Formulas in an alias** are rendered, both in Live Preview and in Reading view. See [Links to Titles with Formulas](use-cases/linking-literature-notes.md#links-to-titles-with-formulas)
 - **Custom display text**: set `Literature note link display template` in settings to use a Handlebars template like `{{authorString}} ({{year}})` for both link types (see [Configuration](configuration.md#literature-note-link-display-template))
 
 **How it works:** Select a reference from the search modal, and a link to its literature note is inserted where your cursor was. Useful for referencing sources inline while writing.
