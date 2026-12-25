@@ -162,7 +162,7 @@ Use the `eq` helper to compare the `type` variable against a string literal.
    ## Authors
 
    {{#each entry.author}}
-   - {{this.given}} {{this.family}}
+   - {{#if this.literal}}{{this.literal}}{{else}}{{this.given}} {{#if this.prefix}}{{this.prefix}} {{/if}}{{this.family}}{{#if this.suffix}} {{this.suffix}}{{/if}}{{/if}}
    {{/each}}
    ```
 
@@ -175,6 +175,8 @@ Use the `eq` helper to compare the `type` variable against a string literal.
    - Yoshua Bengio
    - Geoffrey Hinton
    ```
+
+   An organization has only `literal`, so the template prints that field when it is set.
 
 ### Iterating Over Keywords
 
