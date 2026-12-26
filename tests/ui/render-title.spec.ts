@@ -127,7 +127,7 @@ describe('renderTitle: formulas', () => {
     const title =
       new EntryBibLaTeXAdapter(entries[0] as EntryDataBibLaTeX).title ?? '';
     // unicode2latex 3.0.3 maps \textasciicircum to U+02C6. When this fails after
-    // a parser upgrade, drop the U+02C6 replacement from render-title.ts.
+    // a parser upgrade, drop the U+02C6 replacement from core/title-markup.ts.
     expect(title).toContain('\u02c6');
 
     const el = await render(title);

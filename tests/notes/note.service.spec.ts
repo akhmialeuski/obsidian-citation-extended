@@ -1023,7 +1023,7 @@ describe('NoteService', () => {
 
         const result = noteService.getPathForCitekey('citekey1', library);
         const normalized = result.replace(/\\/g, '/');
-        // citekey without slashes is unaffected even though the DISALLOWED_FILENAME regex applies
+        // citekey without slashes is unaffected by the replacement of disallowed characters
         expect(normalized).toBe('Reading notes/@rw-123.md');
       });
     });
