@@ -19,7 +19,38 @@ function makeEditor(line: string, ch: number): IEditorProxy {
   };
 }
 
+/**
+ * The aliases "Insert literature note link" writes besides the plain one. In a
+ * table row the `|` is escaped, and a last `]` is kept apart from the `]]`.
+ */
+const INSERTED_LINKS = [
+  ['in a table row', '[[@smith2023\\|Smith (2023)]]'],
+  ['with an alias in brackets', '[[@smith2023|[Smith, 2023] ]]'],
+  ['with both', '[[@smith2023\\|[Smith, 2023] ]]'],
+];
+
+/** Obsidian reads no link with a `[[` in it, so only the second one is a link. */
+const UNCLOSED_LINKS = [
+  ['in its alias', '[[@a2020|Smith] and [[@b2021]]'],
+  ['after its key', '[[@a2020 and [[@b2021]]'],
+];
+
 describe('extractCitekeyAtCursor', () => {
+  it.each(INSERTED_LINKS)('extracts citekey from a link %s', (_name, link) => {
+    expect(extractCitekeyAtCursor(makeEditor(`| ${link} | x |`, 7))).toBe(
+      'smith2023',
+    );
+  });
+
+  it.each(UNCLOSED_LINKS)(
+    'extracts the citekey after a link that is left open %s',
+    (_name, line) => {
+      const ch = line.indexOf('b2021');
+
+      expect(extractCitekeyAtCursor(makeEditor(line, ch))).toBe('b2021');
+    },
+  );
+
   it('extracts citekey from [[@citekey]]', () => {
     expect(extractCitekeyAtCursor(makeEditor('[[@smith2023]]', 5))).toBe(
       'smith2023',
@@ -62,6 +93,30 @@ describe('extractCitekeyAtCursor', () => {
 });
 
 describe('extractCitekeysFromText', () => {
+  it.each(UNCLOSED_LINKS)(
+    'finds the citation after a link that is left open %s',
+    (_name, line) => {
+      expect(extractCitekeysFromText(line)).toEqual(['a2020', 'b2021']);
+    },
+  );
+
+  it.each(INSERTED_LINKS)(
+    'extracts the citekey of a link %s',
+    (_name, link) => {
+      expect(extractCitekeysFromText(`| ${link} | [[@doe2024]] |`)).toEqual([
+        'smith2023',
+        'doe2024',
+      ]);
+    },
+  );
+
+  it('ends a link with an empty alias at its own brackets', () => {
+    expect(extractCitekeysFromText('[[@a2020|]] and [[@b2021]]')).toEqual([
+      'a2020',
+      'b2021',
+    ]);
+  });
+
   it('returns an empty array when there are no citations', () => {
     expect(extractCitekeysFromText('just some prose, no refs')).toEqual([]);
   });
@@ -173,6 +228,20 @@ describe('findCitekeyOccurrences', () => {
       ['@smith2020'],
     );
   });
+
+  it.each(INSERTED_LINKS)(
+    'locates the citation of a link %s',
+    (_name, link) => {
+      expect(slices(`| ${link} | x |`, 'smith2023')).toEqual(['@smith2023']);
+    },
+  );
+
+  it.each(UNCLOSED_LINKS)(
+    'locates the citation after a link that is left open %s',
+    (_name, line) => {
+      expect(slices(line, 'b2021')).toEqual(['@b2021']);
+    },
+  );
 
   it('returns every occurrence in document order across mixed forms', () => {
     const text = '[[@a]] then @a again, plus [@a; @b] and finally [@a].';
