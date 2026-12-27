@@ -1,10 +1,7 @@
 /** @jest-environment jsdom */
 import { UIService } from '../../src/services/ui.service';
 import { LoadingStatus, LibraryState } from '../../src/library/library-state';
-import {
-  linkAliasMath,
-  renderLinkAliasMath,
-} from '../../src/ui/link-alias-math';
+import { linkMath, renderLinkAliasMath } from '../../src/ui/link-math';
 
 const mockNotificationsShow = jest.fn();
 
@@ -737,7 +734,7 @@ describe('UIService', () => {
     expect(plugin.registerMarkdownPostProcessor).toHaveBeenCalledWith(
       renderLinkAliasMath,
     );
-    expect(plugin.registerEditorExtension).toHaveBeenCalledWith(linkAliasMath);
+    expect(plugin.registerEditorExtension).toHaveBeenCalledWith(linkMath);
   });
 
   describe('dispose', () => {
