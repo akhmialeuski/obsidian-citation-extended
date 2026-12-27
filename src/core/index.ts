@@ -111,6 +111,9 @@ export type {
 // Entry adapter factory
 export { convertToEntries } from './adapters/entry-adapter-factory';
 
+// Markup in a title: TeX formulas and Zotero's rich text tags
+export { findFormulas, replaceMarkup } from './title-markup';
+
 // Parsing
 export { loadEntries } from './parsing/entry-parser';
 

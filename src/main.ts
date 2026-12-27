@@ -332,7 +332,6 @@ export default class CitationPlugin extends Plugin {
       this.libraryService,
       this.templateService,
       this.contentTemplateResolver,
-      this.settings,
     );
 
     this.batchOrchestrator = new BatchNoteOrchestrator(

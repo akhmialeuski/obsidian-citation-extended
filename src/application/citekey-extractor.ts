@@ -1,11 +1,20 @@
 import type { IEditorProxy } from '../platform/platform-adapter';
 
 /**
+ * A wiki link to a literature note, `[[@key]]` or `[[@key|alias]]`, with the key
+ * as its capture. In a table row the `|` is written `\|`. The alias ends at the
+ * first `]]`, as in Obsidian, so it may hold single brackets. Obsidian refuses a
+ * link with a `[[` in it, and so does the pattern: the `[[` opens the next one.
+ */
+const WIKI_LINK_RE =
+  /\[\[@((?:(?!\[\[)[^\]|\\])+)(?:\\?\|(?:(?!\[\[).)*?)?\]\]/;
+
+/**
  * Regex patterns to detect a citation citekey at the cursor position.
  * Matches: [[@citekey]], [[@citekey|alias]], [@citekey], standalone @citekey
  */
 const CITEKEY_PATTERNS = [
-  /\[\[@([^\]|]+)(?:\|[^\]]+)?\]\]/g,
+  new RegExp(WIKI_LINK_RE, 'g'),
   /\[@([^\]]+)\]/g,
   /(?:^|[^[])@([\w:.#$%&\-+?<>~/]+)/g,
 ];
@@ -49,8 +58,12 @@ const GROUP_CITEKEY_RE = /@([\w:.#$%&\-+?<>~/]+)/g;
  * boundary so it neither re-matches inside a bracket group nor fires inside an
  * e-mail address (`name@example.com`).
  */
-const CITEKEY_TOKEN_RE =
-  /\[\[@([^\]|]+)(?:\|[^\]]+)?\]\]|\[([^\]]*@[^\]]*)\]|(?:^|[^[\w@])@([\w:.#$%&\-+?<>~/]+)/g;
+const CITEKEY_TOKEN_RE = new RegExp(
+  [WIKI_LINK_RE, /\[([^\]]*@[^\]]*)\]/, /(?:^|[^[\w@])@([\w:.#$%&\-+?<>~/]+)/]
+    .map(({ source }) => source)
+    .join('|'),
+  'g',
+);
 
 /**
  * Extract every distinct citekey referenced anywhere in a block of text,

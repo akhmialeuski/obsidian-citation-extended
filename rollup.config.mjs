@@ -20,7 +20,19 @@ export default {
     format: 'cjs',
     exports: 'default',
   },
-  external: ['obsidian', 'path', 'fs', 'util', 'events', 'stream', 'os'],
+  external: [
+    'obsidian',
+    // Obsidian provides its own CodeMirror. A bundled copy would not match it.
+    '@codemirror/language',
+    '@codemirror/state',
+    '@codemirror/view',
+    'path',
+    'fs',
+    'util',
+    'events',
+    'stream',
+    'os',
+  ],
   plugins: [
     /**
      * Chokidar hacks to get working with platform-general Electron build.
