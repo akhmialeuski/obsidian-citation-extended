@@ -150,7 +150,7 @@
   },
   "src/notes/note.service.ts": {
     "complexity": {
-      "count": 3
+      "count": 2
     }
   },
   "src/search/search.service.ts": {

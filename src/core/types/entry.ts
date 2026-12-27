@@ -1,3 +1,8 @@
+import {
+  FORMULA_FORMS,
+  type FormulaForm,
+  writeFormulas,
+} from '../title-markup';
 import type { TemplateContext } from './template-context';
 import type { Annotation, AttachmentRef } from './annotation';
 
@@ -343,8 +348,9 @@ export abstract class Entry {
   }
 
   /**
-   * Whether `$...$` in the title is TeX math. A method rather than a getter,
-   * because {@link toJSON} copies every getter into the template context.
+   * Whether `$...$` in the title and the abstract is TeX math. A method rather
+   * than a getter, because {@link toJSON} copies every getter into the template
+   * context.
    */
   public hasTexTitle(): boolean {
     return true;
@@ -416,11 +422,18 @@ export abstract class Entry {
    * The nested `entry` object exposes the full serialized entry for advanced
    * templates that need arbitrary fields via `{{entry.someField}}`.
    *
+   * Formulas are written here and nowhere else, so a template, a file name and
+   * a link never see what the database holds.
+   *
    * @param extras  Optional additional context (e.g. selected editor text).
+   * @param form    How formulas are written in the title and the abstract.
    */
-  public toTemplateContext(extras?: {
-    selectedText?: string;
-  }): TemplateContext {
+  public toTemplateContext(
+    extras?: { selectedText?: string },
+    form: FormulaForm = FORMULA_FORMS.Tex,
+  ): TemplateContext {
+    const formulaFields = this.formulaFields(form);
+
     return {
       citekey: this.id,
 
@@ -458,9 +471,27 @@ export abstract class Entry {
       date: this.dateString(),
 
       selectedText: extras?.selectedText,
+      ...formulaFields,
 
-      entry: this.toJSON(),
+      entry: { ...this.toJSON(), ...formulaFields },
     };
+  }
+
+  /** The fields that may hold TeX formulas, with these in the given form. */
+  private formulaFields(
+    form: FormulaForm,
+  ): Pick<TemplateContext, 'title' | 'titleShort' | 'abstract'> {
+    if (!this.hasTexTitle()) return {};
+
+    const { title, titleShort, abstract } = this;
+    return Object.fromEntries(
+      Object.entries({ title, titleShort, abstract })
+        // A value of an unvalidated database may be of another type than declared.
+        .filter(
+          (field): field is [string, string] => typeof field[1] === 'string',
+        )
+        .map(([field, text]) => [field, writeFormulas(text, form)]),
+    );
   }
 
   toJSON(): Record<string, unknown> {

@@ -10,21 +10,23 @@ import {
   vaultFolderScope,
 } from './vault-folder-scope';
 import {
+  FORMULA_FORMS,
   Library,
   LiteratureNoteNotFoundError,
   EntryNotFoundError,
 } from '../core';
-import type { TemplateContext } from '../core';
+import type { FormulaForm, TemplateContext } from '../core';
 import { DISALLOWED_SEGMENT_CHARACTERS_RE } from '../util';
 
 type ContentTemplateResolver = () => Promise<string>;
 
 const MAX_FILENAME_LENGTH = 200;
 
-/** Memoized citekey → note path map, valid for one library + settings pair. */
+/** Memoized note paths, valid for one library + settings pair. */
 interface PathCacheEntry {
   /** Title template / folder / sanitization settings the paths derive from. */
   fingerprint: string;
+  /** Formula form and citekey → path. */
   paths: Map<string, string>;
 }
 
@@ -129,23 +131,51 @@ export class NoteService implements INoteService {
   }
 
   /**
+   * The path of the note. A file name shows plain text, so formulas are written
+   * as text in it.
+   *
    * @throws {TemplateRenderError} when the title template fails to render
    */
   getPathForCitekey(citekey: string, library: Library): string {
+    return this.renderPath(citekey, library, FORMULA_FORMS.Text);
+  }
+
+  /**
+   * Every path the plugin gives the note, the present one first. Up to 0.7.7 a
+   * name held the formulas as the database has them, and such a note has to be
+   * found rather than created a second time.
+   */
+  private generatedPaths(citekey: string, library: Library): string[] {
+    const paths = [FORMULA_FORMS.Text, FORMULA_FORMS.Stored].map((form) =>
+      this.renderPath(citekey, library, form),
+    );
+    return [...new Set(paths)];
+  }
+
+  private renderPath(
+    citekey: string,
+    library: Library,
+    form: FormulaForm,
+  ): string {
     const fingerprint = this.pathFingerprint();
     let cached = this.pathCache.get(library);
     if (!cached || cached.fingerprint !== fingerprint) {
       cached = { fingerprint, paths: new Map() };
       this.pathCache.set(library, cached);
     }
-    const memoized = cached.paths.get(citekey);
+    const cacheKey = `${form}:${citekey}`;
+    const memoized = cached.paths.get(cacheKey);
     if (memoized !== undefined) return memoized;
 
     const entry = library.entries[citekey];
     if (!entry) {
       throw new EntryNotFoundError(citekey);
     }
-    const variables = this.templateService.getTemplateVariables(entry);
+    const variables = this.templateService.getTemplateVariables(
+      entry,
+      undefined,
+      form,
+    );
     const safeVars = this.sanitizeVariablesForPath(variables);
     const titleResult = this.templateService.getTitle(safeVars);
     if (!titleResult.ok) {
@@ -165,7 +195,7 @@ export class NoteService implements INoteService {
       `${title}.md`,
     );
 
-    cached.paths.set(citekey, notePath);
+    cached.paths.set(cacheKey, notePath);
     return notePath;
   }
 
@@ -256,11 +286,10 @@ export class NoteService implements INoteService {
     await this.ensureFolderExists(folder);
 
     const entry = library.entries[citekey];
-    const variables = this.templateService.getTemplateVariables(entry, {
+    const templateStr = await this.resolveContentTemplate();
+    const contentResult = this.templateService.renderNote(templateStr, entry, {
       selectedText,
     });
-    const templateStr = await this.resolveContentTemplate();
-    const contentResult = this.templateService.render(templateStr, variables);
     if (!contentResult.ok) {
       throw contentResult.error;
     }
@@ -301,7 +330,34 @@ export class NoteService implements INoteService {
     library: Library,
     index: NoteLookupIndex = this.createNoteLookupIndex(),
   ): IVaultFile | null {
-    const notePath = this.getPathForCitekey(citekey, library);
+    for (const notePath of this.generatedPaths(citekey, library)) {
+      const file = this.findNoteByPath(notePath, index);
+      if (file) return file;
+    }
+
+    // Frontmatter-based lookup (#53): when a noteIdentifierField is
+    // configured, scan all markdown files for a frontmatter field whose
+    // value matches the target citekey.  This handles notes that were
+    // renamed by the user.
+    const identifierField = this.settings.noteIdentifierField;
+    if (identifierField) {
+      const byFrontmatter = index.byIdentifier(identifierField, citekey);
+      if (byFrontmatter) {
+        console.debug(
+          `Citations: note for "${citekey}" found via frontmatter field "${identifierField}" at "${byFrontmatter.path}".`,
+        );
+        return byFrontmatter;
+      }
+    }
+
+    return null;
+  }
+
+  /** The note at `notePath`, or one with that file name in another folder. */
+  private findNoteByPath(
+    notePath: string,
+    index: NoteLookupIndex,
+  ): IVaultFile | null {
     const normalizedPath = this.platform.normalizePath(notePath);
 
     const file = this.platform.vault.getAbstractFileByPath(normalizedPath);
@@ -348,22 +404,24 @@ export class NoteService implements INoteService {
       );
     }
 
-    // Frontmatter-based lookup (#53): when a noteIdentifierField is
-    // configured, scan all markdown files for a frontmatter field whose
-    // value matches the target citekey.  This handles notes that were
-    // renamed by the user.
-    const identifierField = this.settings.noteIdentifierField;
-    if (identifierField) {
-      const byFrontmatter = index.byIdentifier(identifierField, citekey);
-      if (byFrontmatter) {
-        console.debug(
-          `Citations: note for "${citekey}" found via frontmatter field "${identifierField}" at "${byFrontmatter.path}".`,
-        );
-        return byFrontmatter;
-      }
-    }
-
     return null;
+  }
+
+  /**
+   * Whether `file` has a name the plugin gives the note of `citekey`. A name
+   * that differs only in case counts, because the lookup ignores case as well.
+   */
+  hasGeneratedName(
+    file: IVaultFile,
+    citekey: string,
+    library: Library,
+  ): boolean {
+    return this.generatedPaths(citekey, library).some(
+      (notePath) =>
+        path.posix
+          .basename(this.platform.normalizePath(notePath))
+          .toLowerCase() === file.name.toLowerCase(),
+    );
   }
 
   /**
@@ -398,13 +456,13 @@ export class NoteService implements INoteService {
     const basenameMatches: string[] = [];
 
     for (const citekey of Object.keys(library.entries)) {
-      const notePath = this.platform
-        .normalizePath(this.getPathForCitekey(citekey, library))
-        .toLowerCase();
-      if (notePath === filePath) {
+      const notePaths = this.generatedPaths(citekey, library).map((notePath) =>
+        this.platform.normalizePath(notePath).toLowerCase(),
+      );
+      if (notePaths.includes(filePath)) {
         return citekey;
       }
-      if (path.posix.basename(notePath) === fileName) {
+      if (notePaths.some((p) => path.posix.basename(p) === fileName)) {
         basenameMatches.push(citekey);
       }
     }

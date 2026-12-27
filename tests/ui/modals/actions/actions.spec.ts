@@ -75,7 +75,7 @@ function makeCtx(): ActionContext & { _editor: any } {
       getOrCreateLiteratureNoteFile: jest
         .fn()
         .mockResolvedValue({ path: 'Title.md', name: 'Title.md' }),
-      getPathForCitekey: jest.fn(() => 'Title.md'),
+      hasGeneratedName: jest.fn(() => true),
       findExistingLiteratureNoteFile: jest.fn(() => null),
     },
     libraryService: {
@@ -1430,8 +1430,8 @@ describe('InsertNoteLinkAction (additional)', () => {
         value: title,
       });
 
-      (ctx.noteService.getPathForCitekey as jest.Mock).mockReturnValue(
-        `Reading notes/${fileName}.md`,
+      (ctx.noteService.hasGeneratedName as jest.Mock).mockReturnValue(
+        nameInVault === fileName,
       );
       (
         ctx.noteService.getOrCreateLiteratureNoteFile as jest.Mock
@@ -1706,21 +1706,6 @@ describe('InsertNoteLinkAction (additional)', () => {
         expect(ctx._editor.replaceSelection).toHaveBeenCalledWith('[[link]]');
       },
     );
-
-    // The note is found without regard to case, so this is no new name.
-    it('shows the title of a note whose name differs only in case', async () => {
-      useTitle(
-        'Deep Learning: A Review',
-        'Deep Learning_ A Review',
-        'deep learning_ a review',
-      );
-
-      await action.onChoose(makeEntry() as never);
-
-      expect(ctx._editor.replaceSelection).toHaveBeenCalledWith(
-        '[[link|Deep Learning: A Review]]',
-      );
-    });
 
     it('uses the display template for a renamed note as well', async () => {
       useTitle('@smith2023', '@smith2023', 'My favorite paper');

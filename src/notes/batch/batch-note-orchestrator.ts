@@ -139,10 +139,9 @@ export class BatchNoteOrchestrator implements IBatchNoteOrchestrator {
       seenPaths.add(file.path);
 
       try {
-        const variables = this.templateService.getTemplateVariables(entry);
-        const contentResult = this.templateService.render(
+        const contentResult = this.templateService.renderNote(
           request.templateStr,
-          variables,
+          entry,
         );
         if (!contentResult.ok) {
           result.errors.push({ citekey, error: contentResult.error.message });

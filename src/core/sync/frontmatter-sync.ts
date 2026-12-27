@@ -55,6 +55,19 @@ export function splitFrontmatter(content: string): FrontmatterSplit {
   return { frontmatter: [], body: lines, found: false };
 }
 
+/** `content` with other frontmatter lines. Content without any stays as it is. */
+export function replaceFrontmatter(
+  content: string,
+  frontmatter: string[],
+): string {
+  const { body, found } = splitFrontmatter(content);
+  if (!found) return content;
+
+  return [FRONTMATTER_FENCE, ...frontmatter, FRONTMATTER_FENCE, ...body].join(
+    '\n',
+  );
+}
+
 /** Frontmatter grouped into per-key blocks, preserving layout. */
 export interface KeyBlocks {
   /** Lines before the first top-level key (comments, blank lines). */

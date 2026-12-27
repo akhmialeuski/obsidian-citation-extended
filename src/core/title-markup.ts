@@ -1,8 +1,28 @@
+import * as BibTeXParser from '@retorquere/bibtex-parser';
+
+import {
+  type LatexCommand,
+  latexCommandToUnicode,
+  textInPlaceOf,
+} from './parsing/latex-commands';
+
 /**
- * Reads the markup a reference manager stores in the plain string of a title:
- * TeX formulas and Zotero's rich text tags. The search results render both, and
- * a link to a literature note has to write them so that Obsidian can show them.
+ * The one place that knows the markup a reference manager stores in the plain
+ * string of a title: TeX formulas and Zotero's rich text tags. Whoever shows a
+ * title or writes it into a note asks this module for the form it can show.
  */
+
+/** How a formula is written. Obsidian typesets TeX only in the text of a note. */
+export const FORMULA_FORMS = {
+  /** TeX that MathJax understands, for the text of a note and for a link. */
+  Tex: 'tex',
+  /** Unicode characters, for what shows plain text: a property, a file name. */
+  Text: 'text',
+  /** As the database has it, which is how older versions named their notes. */
+  Stored: 'stored',
+} as const;
+
+export type FormulaForm = (typeof FORMULA_FORMS)[keyof typeof FORMULA_FORMS];
 
 /** A formula of a text: its span with the dollar signs, and its TeX. */
 export interface Formula {
@@ -58,6 +78,102 @@ export function findFormulas(text: string): Formula[] {
  */
 function toMathJaxSource(source: string): string {
   return source.replace(ENSUREMATH, '').replace(MODIFIER_CIRCUMFLEX, '^');
+}
+
+/**
+ * Commands of math mode that neither the parser nor its tables know. They are
+ * kept apart from the commands of a database, because an addition there changes
+ * titles that are already read, and the names of the notes with them.
+ */
+const MATH_COMMANDS: Readonly<Record<string, string>> = {
+  '\\sqrt': '√',
+  '\\hbar': 'ℏ',
+  '\\vert': '|',
+  '\\lesssim': '≲',
+  '\\gtrsim': '≳',
+  // The font changes, the letters stay.
+  '\\text': '',
+  '\\mathbb': '',
+  '\\mathcal': '',
+  '\\boldsymbol': '',
+};
+
+/** Functions TeX prints by their name. */
+const FUNCTION_NAME = /^\\(arg|cos|det|exp|lim|ln|log|max|min|sin|tan)\s*$/;
+
+/** The letters of the block Mathematical Alphanumeric Symbols. */
+const MATH_LETTER = /[\u{1D400}-\u{1D7FF}]/gu;
+
+/**
+ * What the parser puts around an index that has no Unicode character of its own.
+ * Such an index is written on the line, as in `KS⁰`.
+ */
+const INDEX_TAG = /<\/?su[bp]>/g;
+
+const FIELD = 'note';
+
+/**
+ * The characters of a command. The parser takes the space after a command as its
+ * end, and a function name keeps it apart from its argument.
+ */
+function commandText(command: LatexCommand): string | undefined {
+  return (
+    latexCommandToUnicode(command) ??
+    MATH_COMMANDS[command.source.trim()] ??
+    (FUNCTION_NAME.test(command.source) ? command.source.slice(1) : undefined)
+  );
+}
+
+/**
+ * The formula as text, `0⁻⁺` for `{0}^{{-}+}`. The parser that reads BibTeX
+ * databases turns math into Unicode, so the formula goes through it as a field of
+ * an entry. Null when a command has no character, because the text would then
+ * miss a part of the formula.
+ */
+function formulaToText(tex: string): string | null {
+  let isComplete = true;
+
+  const { entries, errors } = BibTeXParser.parse(
+    `@misc{formula, ${FIELD} = {$${tex}$}}`,
+    {
+      sentenceCase: false,
+      htmlFields: [],
+      errorHandler: () => {
+        isComplete = false;
+      },
+      unknownCommandHandler: (command) => {
+        const text = commandText(command);
+        isComplete &&= text !== undefined;
+        return textInPlaceOf(command, text ?? '');
+      },
+    },
+  );
+
+  const text = entries[0]?.fields[FIELD]?.[0];
+  if (!isComplete || errors.length > 0 || !text) return null;
+
+  return text
+    .replace(INDEX_TAG, '')
+    .replace(MATH_LETTER, (letter) => letter.normalize('NFKC'));
+}
+
+/**
+ * `text` with its formulas in the given form. A formula that cannot be written
+ * as text stays TeX.
+ */
+export function writeFormulas(text: string, form: FormulaForm): string {
+  if (form === FORMULA_FORMS.Stored) return text;
+
+  return findFormulas(text).reduceRight((result, { from, to, tex }) => {
+    const plain = form === FORMULA_FORMS.Text ? formulaToText(tex) : null;
+    const delimiter = text.startsWith('$$', from) ? '$$' : '$';
+
+    return (
+      result.slice(0, from) +
+      (plain ?? delimiter + tex + delimiter) +
+      result.slice(to)
+    );
+  }, text);
 }
 
 /**

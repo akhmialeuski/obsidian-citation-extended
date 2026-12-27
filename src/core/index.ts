@@ -112,7 +112,13 @@ export type {
 export { convertToEntries } from './adapters/entry-adapter-factory';
 
 // Markup in a title: TeX formulas and Zotero's rich text tags
-export { findFormulas, replaceMarkup } from './title-markup';
+export {
+  FORMULA_FORMS,
+  findFormulas,
+  replaceMarkup,
+  writeFormulas,
+} from './title-markup';
+export type { FormulaForm } from './title-markup';
 
 // Parsing
 export { loadEntries } from './parsing/entry-parser';
@@ -126,6 +132,7 @@ export {
   buildSyncBlock,
   mergeText,
   lineDiff,
+  replaceFrontmatter,
   splitFrontmatter,
   syncFrontmatter,
   planNoteSync,

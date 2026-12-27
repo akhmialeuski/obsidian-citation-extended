@@ -477,7 +477,7 @@ describe('CitationPlugin', () => {
       (
         plugin.templateService.getTemplateVariables as jest.Mock
       ).mockReturnValue({});
-      (plugin.templateService.render as jest.Mock).mockReturnValue({
+      (plugin.templateService.renderNote as jest.Mock).mockReturnValue({
         ok: true,
         value: 'rendered',
       });

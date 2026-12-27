@@ -73,12 +73,10 @@ export class CitationService implements ICitationService {
     const entryResult = this.getEntry(citekey);
     if (!entryResult.ok) return entryResult;
 
-    const variables = this.templateService.getTemplateVariables(
-      entryResult.value,
-      { selectedText },
-    );
     const templateStr = await this.contentTemplateResolver.resolve();
-    return this.templateService.render(templateStr, variables);
+    return this.templateService.renderNote(templateStr, entryResult.value, {
+      selectedText,
+    });
   }
 
   getMarkdownCitation(

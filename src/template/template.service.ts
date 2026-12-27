@@ -2,11 +2,15 @@ import Handlebars from 'handlebars';
 import { CitationsPluginSettings } from '../ui/settings/settings';
 import {
   Entry,
+  FORMULA_FORMS,
+  FormulaForm,
   TemplateContext,
   Result,
   ok,
   err,
   TemplateRenderError,
+  replaceFrontmatter,
+  splitFrontmatter,
 } from '../core';
 import { ITemplateService } from '../container';
 import { registerAllHelpers } from './helpers';
@@ -25,8 +29,9 @@ export class TemplateService implements ITemplateService {
   public getTemplateVariables(
     entry: Entry,
     extras?: { selectedText?: string },
+    form?: FormulaForm,
   ): TemplateContext {
-    return entry.toTemplateContext(extras);
+    return entry.toTemplateContext(extras, form);
   }
 
   private compile(templateStr: string): Handlebars.TemplateDelegate {
@@ -56,6 +61,38 @@ export class TemplateService implements ITemplateService {
         ),
       );
     }
+  }
+
+  /**
+   * Render the content of a literature note. Obsidian typesets formulas in the
+   * text of a note but shows properties as plain text, so the frontmatter comes
+   * from a second render with the formulas written as text.
+   */
+  public renderNote(
+    templateStr: string,
+    entry: Entry,
+    extras?: { selectedText?: string },
+  ): Result<string, TemplateRenderError> {
+    const renderWith = (
+      form: FormulaForm,
+    ): Result<string, TemplateRenderError> =>
+      this.render(templateStr, this.getTemplateVariables(entry, extras, form));
+
+    const note = renderWith(FORMULA_FORMS.Tex);
+    if (!note.ok) return note;
+
+    const { frontmatter } = splitFrontmatter(note.value);
+    if (!frontmatter.some((line) => line.includes('$'))) return note;
+
+    const asText = renderWith(FORMULA_FORMS.Text);
+    return asText.ok
+      ? ok(
+          replaceFrontmatter(
+            note.value,
+            splitFrontmatter(asText.value).frontmatter,
+          ),
+        )
+      : asText;
   }
 
   public getTitle(
