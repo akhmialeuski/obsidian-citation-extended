@@ -152,7 +152,7 @@ describe('Bug Reproduction: Incorrect Markdown Link Extension', () => {
     plugin.noteService.getOrCreateLiteratureNoteFile = jest
       .fn()
       .mockResolvedValue(mockFile);
-    plugin.noteService.hasGeneratedName = jest.fn(() => true);
+    plugin.noteService.getPathForCitekey = jest.fn(() => mockFile.path);
 
     plugin.libraryService = {
       isLibraryLoading: false,

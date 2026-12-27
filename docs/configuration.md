@@ -300,7 +300,7 @@ See [Updating Literature Notes](use-cases/updating-literature-notes.md) for the 
 
 ### Literature note title template
 
-A Handlebars template that produces the filename (without `.md`). The default `@{{citekey}}` creates files like `@smith2023.md`. LaTeX formulas are written with Unicode characters in the file name, so `$J/\psi$ decays` becomes `J_ψ decays.md`. See [Titles with Formulas](use-cases/creating-literature-notes.md#titles-with-formulas).
+A Handlebars template that produces the filename (without `.md`). The default `@{{citekey}}` creates files like `@smith2023.md`.
 
 **Common patterns:**
 

@@ -1,21 +1,8 @@
 import {
   parseKeyBlocks,
-  replaceFrontmatter,
   splitFrontmatter,
   syncFrontmatter,
 } from '../../../src/core/sync/frontmatter-sync';
-
-describe('replaceFrontmatter', () => {
-  it('keeps the text of the note, also a rule in it', () => {
-    expect(replaceFrontmatter('---\na: 1\n---\nx\n\n---\ny', ['a: 2'])).toBe(
-      '---\na: 2\n---\nx\n\n---\ny',
-    );
-  });
-
-  it('adds no frontmatter to a note without any', () => {
-    expect(replaceFrontmatter('# Heading', ['a: 2'])).toBe('# Heading');
-  });
-});
 
 describe('splitFrontmatter', () => {
   it('splits a well-formed frontmatter block from the body', () => {

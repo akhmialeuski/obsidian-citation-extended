@@ -105,7 +105,7 @@ describe('Issue 161: Insert Literature Note Link', () => {
     // Mock Services
     plugin.noteService = {
       getOrCreateLiteratureNoteFile: jest.fn(),
-      hasGeneratedName: jest.fn(() => true),
+      getPathForCitekey: jest.fn(() => 'Test Article.md'),
     } as unknown as NoteService;
 
     plugin.libraryService = {

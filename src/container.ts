@@ -26,12 +26,6 @@ export interface ITemplateService {
     extras?: { selectedText?: string },
     form?: FormulaForm,
   ): TemplateContext;
-  /** Render a whole note: TeX in its text, plain characters in its properties. */
-  renderNote(
-    templateStr: string,
-    entry: Entry,
-    extras?: { selectedText?: string },
-  ): Result<string, TemplateRenderError>;
   render(
     templateStr: string,
     variables: TemplateContext,
@@ -55,12 +49,6 @@ export interface INoteService {
     index?: NoteLookupIndex,
   ): IVaultFile | null;
   findCitekeyForFile(file: IVaultFile, library: Library): string | null;
-  /** Whether the note has a name the plugin gives it, now or in the past. */
-  hasGeneratedName(
-    file: IVaultFile,
-    citekey: string,
-    library: Library,
-  ): boolean;
   getOrCreateLiteratureNoteFile(
     citekey: string,
     library: Library,

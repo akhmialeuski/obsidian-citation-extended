@@ -422,8 +422,8 @@ export abstract class Entry {
    * The nested `entry` object exposes the full serialized entry for advanced
    * templates that need arbitrary fields via `{{entry.someField}}`.
    *
-   * Formulas are written here and nowhere else, so a template, a file name and
-   * a link never see what the database holds.
+   * Formulas are repaired here and nowhere else, so whatever a template writes
+   * can be drawn.
    *
    * @param extras  Optional additional context (e.g. selected editor text).
    * @param form    How formulas are written in the title and the abstract.

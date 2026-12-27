@@ -1,3 +1,4 @@
+import * as path from 'path';
 import {
   Entry,
   Library,
@@ -244,6 +245,16 @@ export class InsertNoteLinkAction extends SearchModalAction {
     return (isDifferent || hasFormula) && fitsInWikiLink(text);
   }
 
+  /** Whether the note has another name than the one the plugin gives it. */
+  private isRenamed(file: IVaultFile, entry: Entry, library: Library): boolean {
+    const notePath = this.ctx.noteService.getPathForCitekey(entry.id, library);
+    const ownName = path.posix.basename(
+      this.ctx.platform.normalizePath(notePath),
+    );
+
+    return file.name.toLowerCase() !== ownName.toLowerCase();
+  }
+
   /**
    * The title as the text of a link, or null when it cannot be one. A name the
    * user gave the note is shown instead of the title. When the title template
@@ -257,9 +268,7 @@ export class InsertNoteLinkAction extends SearchModalAction {
     title: string,
     library: Library,
   ): string | null {
-    if (!this.ctx.noteService.hasGeneratedName(file, entry.id, library)) {
-      return null;
-    }
+    if (this.isRenamed(file, entry, library)) return null;
 
     const { literatureNoteTitleTemplate } = this.ctx.settings;
     if (titleTemplateMakesFolders(literatureNoteTitleTemplate)) return null;

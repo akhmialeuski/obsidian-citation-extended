@@ -82,13 +82,13 @@ This is different from inserting a citation (`[@citekey]`). A literature note li
 
 ### Links to Titles with Formulas
 
-With the note title template `{{title}}`, a paper called `$\ensuremath{\psi}(2S)$ Suppression in Pb-Pb Collisions` gets the note `ψ(2S) Suppression in Pb-Pb Collisions`, because a file name shows plain text. See [Titles with Formulas](creating-literature-notes.md#titles-with-formulas). The command adds the title itself as the alias:
+A title such as `$\ensuremath{\psi}(2S)$ Suppression in Pb-Pb Collisions` cannot be a file name as it is, because a file name holds no backslash. With the note title template `{{title}}`, the command therefore adds the title as the alias:
 
 ```markdown
-[[ψ(2S) Suppression in Pb-Pb Collisions|${\psi}(2S)$ Suppression in Pb-Pb Collisions]]
+[[$_ensuremath{_psi}(2S)$ Suppression in Pb-Pb Collisions|${\psi}(2S)$ Suppression in Pb-Pb Collisions]]
 ```
 
-The alias also keeps the characters a file name cannot hold: `[[J_ψp resonances|$J/\psi p$ resonances]]`.
+A formula that fits into a file name, such as `$CP$`, gets the alias too, because formulas are rendered only there: `[[Observation of $CP$ violation|Observation of $CP$ violation]]`.
 
 Obsidian prints an alias as plain text, and in Live Preview the text of a Markdown link too. The plugin renders the formulas in both:
 
@@ -99,7 +99,8 @@ Obsidian prints an alias as plain text, and in Live Preview the text of a Markdo
 - **Formulas** follow the dollar sign rule described in [Searching Effectively](searching-effectively.md#titles-with-formulas-and-rich-text), so `$5 and $10` stays text.
 - **Editing**: place the cursor in the link to see and change its source. The search in the note (`Ctrl+F`) shows the source of a link it finds something in as well.
 - **In a table**: the command writes the `|` of the link as `\|`, because a plain `|` would end the cell. This works in rows that start with a `|`. A `|` in a formula becomes `\vert`, which looks the same, because `\|` is a norm in LaTeX. Obsidian shows the backslash of a `\|` elsewhere in the title.
-- **Suggestions**: the formulas of an alias are also rendered in the `[[` suggestions, in the quick switcher and in the `aliases` property.
+- **Aliases elsewhere**: the plugin renders the formulas of an alias in the Properties panel, in the `[[` suggestions and in the quick switcher as well.
+- **A link without an alias** shows the file name, where a formula may have lost its backslashes.
 - **A note you renamed** keeps its name in the link, and the title is not added as the alias: `[[My favorite paper]]`. A display template still applies. See [Renaming Literature Notes](renaming-literature-notes.md).
 - **A title that contains `]]` or `[[`** is not added as the alias, because Obsidian would not read the link as a whole. When a title or your display template ends with `]`, the command writes a space after it, as in `[[note|[Smith, 2023] ]]`. Obsidian does not show this space in Reading view.
 - **Rich text tags** of Zotero, such as `<i>` and `<sub>`, are left out of the alias, because Obsidian would show them as text. `H<sub>2</sub>O` becomes `H2O`.

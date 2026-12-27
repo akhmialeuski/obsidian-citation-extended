@@ -278,7 +278,6 @@ describe('Entry domain methods', () => {
     // `{{entry.title}}` has to show the same as `{{title}}`.
     it.each([
       [FORMULA_FORMS.Tex, 'On ${\\psi}$'],
-      [FORMULA_FORMS.Text, 'On ψ'],
       [FORMULA_FORMS.Stored, 'On $\\ensuremath{\\psi}$'],
     ])('writes formulas as %s in every field that has them', (form, text) => {
       const stored = 'On $\\ensuremath{\\psi}$';

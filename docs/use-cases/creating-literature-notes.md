@@ -96,27 +96,25 @@ This means you can freely reorganize your literature notes into project folders,
 
 ### Titles with Formulas
 
-Titles in physics and mathematics often carry LaTeX between dollar signs. Obsidian typesets a formula only in the text of a note, and shows properties, file names and tabs as plain text. The plugin writes the formula for each place, so the template needs nothing special. For the title
+Titles in physics and mathematics often carry LaTeX between dollar signs. The template needs nothing special for them. The plugin repairs what Obsidian cannot typeset, such as the `\ensuremath` in the titles of the American Physical Society, and writes the same LaTeX for `{{title}}` everywhere in the note:
 
-```latex
-Decays of $J/\ensuremath{\psi}$ with $\Lambda_b^0$ and $K_S^0$
+```markdown
+---
+title: "Suppression of ${\\psi}(2S)$ in Pb-Pb Collisions"
+aliases:
+  - "Suppression of ${\\psi}(2S)$ in Pb-Pb Collisions"
+---
+
+# Suppression of ${\psi}(2S)$ in Pb-Pb Collisions
 ```
 
-the template below and the note title template `{{title}}` give:
+- **In the text** Obsidian typesets the formulas itself, and the plugin adds the text of links in Live Preview.
+- **In the Properties panel** the plugin renders the formulas of the aliases and of every text property, such as `title`. Click a text property, or double-click an alias, to edit its LaTeX.
+- **In the `[[` suggestions and in the quick switcher** the plugin renders the formulas of aliases.
+- **A file name** shows plain text and cannot hold a backslash, so with the note title template `{{title}}` it keeps what is left of the LaTeX: `Suppression of $_ensuremath{_psi}(2S)$ in Pb-Pb Collisions.md`. A template such as `@{{citekey}}` avoids this. For the same reason a template cannot link to such a note with `[[{{title}}]]`: the title is repaired there, and the file name is not. Link through the citekey, as in `[[@{{citekey}}|{{lastname}}, {{year}}]]`.
+- **Titles from a Hayagriva database** are not repaired, because Hayagriva writes math in Typst syntax.
 
-| Place                       | Written as                                         | You see                        |
-| --------------------------- | -------------------------------------------------- | ------------------------------ |
-| `# {{title}}` in the text   | `Decays of $J/{\psi}$ with $\Lambda_b^0$ and $K_S^0$` | The typeset formulas           |
-| `aliases: [{{quote title}}]` | The same LaTeX                                     | The typeset formulas           |
-| `title: {{quote title}}`    | `Decays of J/ψ with Λb⁰ and KS⁰`                   | The same text                  |
-| The file name               | `Decays of J_ψ with Λb⁰ and KS⁰.md`                | The same text                  |
-
-- **Aliases** keep the LaTeX, because Obsidian copies an alias into the links you insert. The plugin draws their formulas in the Properties panel, in the `[[` suggestions and in the quick switcher. Double-click an alias in the panel to edit its source. If an update of Obsidian changes how it draws one of these places, the LaTeX source is shown there until the plugin is updated.
-- **Slashes** are replaced only in the file name. The properties and the text of the note keep `J/ψ`.
-- **Indices** without a Unicode character stay on the line, as the `b` and the `S` above.
-- **A formula with a command that has no Unicode character**, such as a macro of the publisher, stays LaTeX in the `title` property and in the file name.
-- **Notes created by version 0.7.7 or older** have the LaTeX source in their names. The plugin still finds them under these names and creates no second note. You can rename such a note in Obsidian to the new name, which updates the links to it.
-- **Titles from a Hayagriva database** keep their formulas as they are, because Hayagriva writes math in Typst syntax.
+Obsidian offers no public interface for its properties, suggestions and quick switcher. If an update changes one of them, the LaTeX is shown there until the plugin is updated. The notes themselves are not affected.
 
 ## Template Setup
 

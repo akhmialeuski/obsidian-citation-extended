@@ -25,7 +25,7 @@ function makeMocks(overrides: Record<string, unknown> = {}) {
       ...((extras as Record<string, unknown>) ?? {}),
     })),
     getTitle: jest.fn(() => ({ ok: true, value: 'Test Title' })),
-    renderNote: jest.fn(() => ({ ok: true, value: 'rendered content' })),
+    render: jest.fn(() => ({ ok: true, value: 'rendered content' })),
     getMarkdownCitation: jest.fn((_vars: unknown, alternative?: boolean) => ({
       ok: true,
       value: alternative ? '@key1' : '[@key1]',
@@ -139,7 +139,7 @@ describe('CitationService', () => {
       }
     });
 
-    it('passes selectedText to the render of the note', async () => {
+    it('passes selectedText to template variables', async () => {
       const mocks = makeMocks();
       const service = new CitationService(
         mocks.libraryService as never,
@@ -147,8 +147,7 @@ describe('CitationService', () => {
         mocks.contentTemplateResolver as never,
       );
       await service.getInitialContentForCitekey('key1', 'selected text');
-      expect(mocks.templateService.renderNote).toHaveBeenCalledWith(
-        'template {{citekey}}',
+      expect(mocks.templateService.getTemplateVariables).toHaveBeenCalledWith(
         expect.anything(),
         { selectedText: 'selected text' },
       );

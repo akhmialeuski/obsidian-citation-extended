@@ -10,7 +10,6 @@ export type { SyncBlock, SyncBlockOptions } from './sync-blocks';
 export { mergeText, lineDiff } from './merge3';
 export type { Merge3Result, DiffHunk } from './merge3';
 export {
-  replaceFrontmatter,
   splitFrontmatter,
   parseKeyBlocks,
   syncFrontmatter,

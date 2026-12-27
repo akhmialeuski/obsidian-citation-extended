@@ -50,7 +50,8 @@ function makeTemplateService(
   ) => { ok: true; value: string } | { ok: false; error: Error },
 ): ITemplateService {
   return {
-    renderNote: jest.fn().mockImplementation(renderFn),
+    getTemplateVariables: jest.fn().mockReturnValue({}),
+    render: jest.fn().mockImplementation(renderFn),
   } as unknown as ITemplateService;
 }
 
