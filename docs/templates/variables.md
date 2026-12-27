@@ -41,7 +41,7 @@ These shortcuts are mapped from each bibliography entry at render time. Every en
 | `{{zoteroId}}` | Zotero internal item key (from `zotero-key` BibLaTeX field) | `ABC12345` |
 | `{{selectedText}}` | Text selected in the editor when the command was invoked | `as shown by` |
 
-`{{title}}`, `{{titleShort}}` and `{{abstract}}` may hold LaTeX formulas. In the text of a note they are written as LaTeX that Obsidian typesets, and in the frontmatter and in file names with Unicode characters. See [Titles with Formulas](../use-cases/creating-literature-notes.md#titles-with-formulas).
+`{{title}}`, `{{titleShort}}` and `{{abstract}}` may hold LaTeX formulas. In the text of a note they are written as LaTeX that Obsidian typesets, as in the `aliases` property, and in the other properties and in file names with Unicode characters. See [Titles with Formulas](../use-cases/creating-literature-notes.md#titles-with-formulas).
 
 ### Special Variables
 

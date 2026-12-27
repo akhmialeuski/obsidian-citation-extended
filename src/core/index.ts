@@ -132,6 +132,7 @@ export {
   buildSyncBlock,
   mergeText,
   lineDiff,
+  parseKeyBlocks,
   replaceFrontmatter,
   splitFrontmatter,
   syncFrontmatter,

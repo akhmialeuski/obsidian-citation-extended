@@ -1,8 +1,8 @@
 /**
  * A title with formulas on its way from a BibTeX database into a literature
- * note. The text of the note gets TeX, because Obsidian typesets it there. The
- * properties and the file name get Unicode characters, because Obsidian shows
- * both as plain text.
+ * note. The text of the note gets TeX, because Obsidian typesets it there, and so
+ * do the aliases, which the plugin draws. The other properties and the file name
+ * get Unicode characters, because Obsidian shows both as plain text.
  */
 import {
   convertToEntries,
@@ -77,7 +77,7 @@ function setUp(...files: string[]) {
 }
 
 describe('a new note for a title with formulas', () => {
-  it('has TeX in its text and Unicode characters in its properties', async () => {
+  it('has TeX in its text and aliases, and Unicode characters in its title', async () => {
     const { notes, library, create } = setUp();
 
     await notes.getOrCreateLiteratureNoteFile(CITEKEY, library);
@@ -87,7 +87,7 @@ describe('a new note for a title with formulas', () => {
     expect(content).toBe(`---
 title: "Spin of X(2370) as 0⁻⁺ from J/ψ"
 aliases:
-- "Spin of X(2370) as 0⁻⁺ from J/ψ"
+- "Spin of $X(2370)$ as \${0}^{{-}+}$ from $J/{\\\\psi}$"
 ---
 
 # Spin of $X(2370)$ as \${0}^{{-}+}$ from $J/{\\psi}$

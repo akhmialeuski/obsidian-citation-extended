@@ -650,20 +650,24 @@ The search index keeps the stored title.
 
 | Form     | Written as                                    | Used for                                                       |
 | -------- | --------------------------------------------- | -------------------------------------------------------------- |
-| `Tex`    | TeX that MathJax understands                  | The text of a note, citations, the text of a link              |
-| `Text`   | Unicode characters, such as `0⁻⁺ from J/ψ`    | Note properties and file names, which Obsidian shows as text   |
+| `Tex`    | TeX that MathJax understands                  | The text of a note, its aliases, citations, the text of a link |
+| `Text`   | Unicode characters, such as `0⁻⁺ from J/ψ`    | Other properties and file names, which Obsidian shows as text  |
 | `Stored` | As the database has it                        | Finding notes named by version 0.7.7 or older                  |
 
 `Entry.toTemplateContext()` is the only caller of `writeFormulas()`. It writes the title, the short title and the abstract, both at the top level and in `entry`, so no template, path or link sees the stored TeX. An entry whose `hasTexTitle()` is false keeps its text.
 
 Two replacements prepare a formula for MathJax. `\ensuremath` is removed because MathJax does not define it, and U+02C6 becomes `^` because `unicode2latex` 3.0.3 returns it for `\textasciicircum`. The second one goes away with the upgrade of `@retorquere/bibtex-parser`. The `Text` form comes from that parser, which turns math into Unicode while it reads a database: the formula goes through it as a field of an entry. `src/core/parsing/latex-commands.ts` holds the table of commands both uses share. An index without a Unicode character stays on the line (`KS⁰`), and a formula with a command that has no character stays TeX.
 
-`renderFormulas()` in `src/ui/render-math.ts` is the only place that draws. It replaces each formula in the text of an element with the output of `renderMath`. `renderTitle()` uses it for result rows, `ReferencesView` for its items, and `src/ui/link-math.ts` for the text of a link, which Obsidian prints as plain text:
+`renderFormulas()` in `src/ui/render-math.ts` is the only place that draws. It replaces each formula in the text of an element with the output of `renderMath`. `renderTitle()` uses it for result rows, `ReferencesView` for its items, `src/ui/link-math.ts` for the text of a link and `src/ui/alias-math.ts` for an alias. Obsidian prints the last two as plain text:
 
 | Surface                              | Mechanism                                                                                  |
 | ------------------------------------ | ------------------------------------------------------------------------------------------ |
 | Reading view, embeds, hover previews | `renderLinkAliasMath`, a Markdown post processor on aliased internal links                 |
 | Live Preview                         | `linkMath`, a CodeMirror view plugin on the text of aliased wiki links and Markdown links  |
+| `aliases` property                   | `drawAliasMath`, through the renderer of the list of values                                |
+| `[[` suggestions, quick switcher     | `drawAliasMath`, after the method that draws a row or attaches its events                  |
+
+The last two rows rest on parts of Obsidian without a public API, read from version 1.16.2. `drawAliasMath()` extends the methods that get a value and an element, so nothing drawn gets into a file, skips whatever is missing, and is undone when the plugin unloads. `joinFormulas()` removes the marks of a match from a formula before it is drawn, because each mark splits the text.
 
 The editor extension follows Obsidian's own Live Preview widgets: it draws nothing in source mode, shows the source of a link that the cursor touches while the editor has focus or that holds a match of the search in the note, and waits with a redraw while the mouse button is pressed, so a click still follows the link. The cursor of a note that was just opened does not count until it is set or the note is edited. Once a formula has its styles and fonts, the extension asks CodeMirror to measure the lines again, because the formula is not as large as its source. The post processor returns a promise that resolves once the formulas are drawn, because Obsidian waits for it before it prints a note to PDF. `UIService` registers both. The `@codemirror/*` packages are external in the bundle, because an extension only works with the CodeMirror instance Obsidian provides.
 
@@ -881,7 +885,7 @@ flowchart TD
 
 ### Note Rendering
 
-`renderNote()` renders the content of a literature note for `NoteService`, `CitationService` and `BatchNoteOrchestrator`. Obsidian typesets formulas in the text of a note and shows its properties as plain text, so the template is rendered with the `Tex` form, and the frontmatter is taken from a second render with the `Text` form (see [Formula Rendering](#formula-rendering)). The second render runs only when the frontmatter of the first one holds a `$`.
+`renderNote()` renders the content of a literature note for `NoteService`, `CitationService` and `BatchNoteOrchestrator`. Obsidian typesets formulas in the text of a note and shows its properties as plain text, so the template is rendered with the `Tex` form, and the frontmatter is taken from a second render with the `Text` form (see [Formula Rendering](#formula-rendering)). The `aliases` key keeps the `Tex` form, because Obsidian copies an alias into links and the plugin draws it. The second render runs only when the frontmatter of the first one holds a `$`.
 
 ### Template Variables
 
