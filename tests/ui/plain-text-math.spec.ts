@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 import type { App } from 'obsidian';
 
-import { drawAliasMath } from '../../src/ui/alias-math';
+import { drawPlainTextMath } from '../../src/ui/plain-text-math';
 import { htmlToFragment } from '../helpers/html-to-fragment';
 import { installCreateSpan, mathElement } from '../helpers/obsidian-dom';
 
@@ -51,7 +51,7 @@ async function show(...aliases: string[]): Promise<MultiSelect> {
   const widget = {
     render: (values: string[]) => ({ multiselect: new MultiSelect(values) }),
   };
-  drawAliasMath(appWith(widget));
+  drawPlainTextMath(appWith(widget));
 
   const { multiselect } = widget.render(aliases);
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -66,7 +66,7 @@ const drawn = ({ rootEl }: MultiSelect): string[] =>
 
 beforeAll(installCreateSpan);
 
-describe('drawAliasMath in the property', () => {
+describe('drawPlainTextMath in the aliases', () => {
   it('draws the formulas of every alias', async () => {
     const field = await show('On $\\ensuremath{\\psi}$ decays', '$\\nu_e$');
 
@@ -94,7 +94,7 @@ describe('drawAliasMath in the property', () => {
   it('gives Obsidian its own renderer back', () => {
     const render = () => ({});
     const widget = { render };
-    const restore = drawAliasMath(appWith(widget));
+    const restore = drawPlainTextMath(appWith(widget));
     expect(widget.render).not.toBe(render);
 
     restore();
@@ -102,12 +102,30 @@ describe('drawAliasMath in the property', () => {
     expect(widget.render).toBe(render);
   });
 
+  // Other plugins patch the same method, and plugins unload in any order.
+  it('keeps the patch of a plugin that was loaded later', async () => {
+    const widget = {
+      render: (values: string[]) => ({ multiselect: new MultiSelect(values) }),
+    };
+    const restore = drawPlainTextMath(appWith(widget));
+    const { render } = widget;
+    const laterPatch = jest.fn((values: string[]) => render(values));
+    widget.render = laterPatch;
+
+    restore();
+    const { multiselect } = widget.render(['On $\\psi$']);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(laterPatch).toHaveBeenCalledTimes(1);
+    expect(drawn(multiselect)).toEqual([]);
+  });
+
   // None of this is a public API, so an update of Obsidian may take it away.
   it.each([
     ['no type manager', {} as App],
     ['no widget for aliases', appWith(undefined)],
   ])('does nothing in an Obsidian with %s', (_name, app) => {
-    expect(() => drawAliasMath(app)()).not.toThrow();
+    expect(() => drawPlainTextMath(app)()).not.toThrow();
   });
 
   it.each([
@@ -115,7 +133,7 @@ describe('drawAliasMath in the property', () => {
     ['a list that draws in another way', { multiselect: {} }],
   ])('keeps a property with %s', (_name, field) => {
     const widget = { render: () => field };
-    drawAliasMath(appWith(widget));
+    drawPlainTextMath(appWith(widget));
 
     expect(widget.render()).toBe(field);
   });
@@ -164,7 +182,7 @@ class QuickSwitcher extends Suggestions {
   }
 }
 
-describe('drawAliasMath in the suggestions', () => {
+describe('drawPlainTextMath in the suggestions', () => {
   function setUp() {
     class QuickSwitcherModal extends QuickSwitcher {}
     const links = new LinkSuggest();
@@ -177,7 +195,7 @@ describe('drawAliasMath in the suggestions', () => {
     } as unknown as App;
 
     return {
-      restore: drawAliasMath(app),
+      restore: drawPlainTextMath(app),
       links,
       tags,
       switcher: new QuickSwitcherModal(),
@@ -251,5 +269,143 @@ describe('drawAliasMath in the suggestions', () => {
 
     expect(await render(links, {})).toEqual([]);
     expect(await render(switcher, {})).toEqual([]);
+  });
+
+  it('keeps the patch of a plugin that was loaded later', async () => {
+    const { links, restore } = setUp();
+    const own = links.renderSuggestion.bind(links);
+    const laterPatch = jest.fn((row: Row, el: HTMLElement) => own(row, el));
+    links.renderSuggestion = laterPatch;
+
+    restore();
+
+    expect(await render(links, {})).toEqual([]);
+    expect(laterPatch).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * A text property as Obsidian has it: the input is saved when the focus leaves
+ * it, and a link takes its place while nobody edits.
+ */
+class TextField {
+  readonly containerEl = document.createElement('div');
+  readonly inputEl = document.createElement('div');
+  readonly saved: string[] = [];
+  /** What Obsidian selects: all of the text, or nothing at one of its ends. */
+  readonly focusedAt: string[] = [];
+  value = '';
+
+  constructor(value: string) {
+    this.inputEl.contentEditable = 'true';
+    this.inputEl.tabIndex = 0;
+    this.inputEl.addEventListener('blur', () => {
+      const text = this.inputEl.textContent ?? '';
+      this.saved.push(text);
+      this.setValue(text);
+    });
+    document.body.append(this.containerEl);
+    this.setValue(value);
+  }
+
+  setValue(value: string): void {
+    this.value = value;
+    this.inputEl.textContent = value;
+    this.render();
+  }
+
+  render(): void {
+    const link = document.createElement('a');
+    link.textContent = this.value;
+    this.containerEl.replaceChildren(
+      this.value.startsWith('http') ? link : this.inputEl,
+    );
+  }
+
+  onFocus(position = 'both'): void {
+    this.focusedAt.push(position);
+    this.containerEl.replaceChildren(this.inputEl);
+    this.inputEl.focus();
+  }
+}
+
+describe('drawPlainTextMath in a text property', () => {
+  const flushMath = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+
+  async function show(value: string): Promise<TextField> {
+    const text = { render: (stored: string) => new TextField(stored) };
+    drawPlainTextMath({
+      metadataTypeManager: { registeredTypeWidgets: { text } },
+    } as unknown as App);
+
+    const field = text.render(value);
+    await flushMath();
+    return field;
+  }
+
+  const formulas = ({ containerEl }: TextField): string[] =>
+    Array.from(
+      containerEl.querySelectorAll('mjx-container'),
+      (el) => el.textContent ?? '',
+    );
+
+  afterEach(() => document.body.replaceChildren());
+
+  it('draws the formulas and keeps them out of the input', async () => {
+    const field = await show('On $\\ensuremath{\\psi}$ decays');
+
+    expect(formulas(field)).toEqual(['{\\psi}']);
+    expect(field.inputEl.textContent).toBe('On $\\ensuremath{\\psi}$ decays');
+    expect(field.saved).toEqual([]);
+  });
+
+  it('shows the source when it is clicked, and saves nothing else', async () => {
+    const field = await show('On $\\psi$');
+
+    field.containerEl.querySelector('span')?.click();
+    expect(formulas(field)).toEqual([]);
+    expect(field.containerEl.textContent).toBe('On $\\psi$');
+
+    field.inputEl.blur();
+    await flushMath();
+    expect(field.saved).toEqual(['On $\\psi$']);
+    expect(formulas(field)).toEqual(['\\psi']);
+  });
+
+  // With all of the text selected, the next key would replace the whole title.
+  it('puts the cursor at the end when it is clicked', async () => {
+    const field = await show('On $\\psi$');
+
+    field.containerEl.querySelector('span')?.click();
+
+    expect(field.focusedAt).toEqual(['end']);
+  });
+
+  it('draws what was typed', async () => {
+    const field = await show('On $\\psi$');
+
+    field.containerEl.querySelector('span')?.click();
+    field.inputEl.textContent = 'On $\\nu$';
+    field.inputEl.blur();
+    await flushMath();
+
+    expect(field.saved).toEqual(['On $\\nu$']);
+    expect(formulas(field)).toEqual(['\\nu']);
+  });
+
+  it.each(['A title', '', 'The $5 and $10 question'])(
+    'leaves the input in place for %j',
+    async (value) => {
+      const field = await show(value);
+
+      expect(field.inputEl.parentElement).toBe(field.containerEl);
+    },
+  );
+
+  it('leaves a link to Obsidian', async () => {
+    const field = await show('https://example.com/$x$');
+
+    expect(formulas(field)).toEqual([]);
+    expect(field.containerEl.querySelector('a')).not.toBeNull();
   });
 });

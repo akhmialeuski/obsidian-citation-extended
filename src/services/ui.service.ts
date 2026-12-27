@@ -6,7 +6,7 @@ import { CommandRegistry } from './command-registry';
 import { ContextMenuHandler } from './context-menu-handler';
 import { WorkspaceLeaf } from 'obsidian';
 import { CitationEditorSuggest } from '../ui/suggest/citation-suggest';
-import { drawAliasMath } from '../ui/alias-math';
+import { drawPlainTextMath } from '../ui/plain-text-math';
 import { linkMath, renderLinkAliasMath } from '../ui/link-math';
 import {
   ReferencesView,
@@ -133,7 +133,7 @@ export class UIService implements IUIService {
     this.registerInlineSuggest();
     this.registerReferencesView();
     this.registerLinkMath();
-    this.plugin.register(drawAliasMath(this.plugin.app));
+    this.plugin.register(drawPlainTextMath(this.plugin.app));
   }
 
   /** Registers the inline citekey autocomplete popover. */
