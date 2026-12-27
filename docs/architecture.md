@@ -642,16 +642,28 @@ flowchart LR
 
 `renderEntrySuggestion()` in `src/ui/render-entry.ts` builds the result row for both `CitationSearchModal` and `CitationEditorSuggest`, and hands the title to `renderTitle()` in `src/ui/render-title.ts`. A title is stored as a plain string that may hold TeX math and Zotero's rich text tags. `renderTitle()` escapes everything except Zotero's documented tags, passes the result through Obsidian's `sanitizeHTMLToDom`, and hands the formulas to `renderFormulas()` (see [Formula Rendering](#formula-rendering)). MathJax loads on first use, so the source stays visible until `loadMathJax` resolves. The formula step runs only when `Entry.hasTexTitle()` is true. `HayagrivaAdapter` returns false, because Hayagriva evaluates `$...$` with Typst, whose math syntax is not TeX.
 
-Only the display changes: the search index, the template variables and the note paths keep the stored title. Two replacements inside a formula prepare it for MathJax. `\ensuremath` is removed because MathJax does not define it, and U+02C6 becomes `^` because `unicode2latex` 3.0.3 returns it for `\textasciicircum`. The second one goes away with the upgrade of `@retorquere/bibtex-parser`.
+The search index keeps the stored title.
 
 ### Formula Rendering
 
-`src/core/title-markup.ts` is the one place that reads the markup in a title, without a dependency on Obsidian. `findFormulas()` applies Pandoc's `tex_math_dollars` rule to a string, and `replaceMarkup()` recognises Zotero's rich text tags. `InsertNoteLinkAction` uses both to write the alias of a link. `renderFormulas()` in `src/ui/render-math.ts` replaces each formula in the text of an element with the output of `renderMath`. `renderTitle()` uses it for result rows, and `src/ui/link-alias-math.ts` for the alias of a wiki link, which Obsidian prints as plain text:
+`src/core/title-markup.ts` is the one place that reads the markup in a title, without a dependency on Obsidian. `findFormulas()` applies Pandoc's `tex_math_dollars` rule to a string, `replaceMarkup()` recognises Zotero's rich text tags, and `writeFormulas()` writes the formulas of a text in one of the forms of `FORMULA_FORMS`:
 
-| Surface                              | Mechanism                                                                     |
-| ------------------------------------ | ----------------------------------------------------------------------------- |
-| Reading view, embeds, hover previews | `renderLinkAliasMath`, a Markdown post processor on aliased internal links    |
-| Live Preview                         | `linkAliasMath`, a CodeMirror view plugin on the `link-alias` nodes of a line |
+| Form     | Written as                                    | Used for                                                       |
+| -------- | --------------------------------------------- | -------------------------------------------------------------- |
+| `Tex`    | TeX that MathJax understands                  | The text of a note, citations, the text of a link              |
+| `Text`   | Unicode characters, such as `0⁻⁺ from J/ψ`    | Note properties and file names, which Obsidian shows as text   |
+| `Stored` | As the database has it                        | Finding notes named by version 0.7.7 or older                  |
+
+`Entry.toTemplateContext()` is the only caller of `writeFormulas()`. It writes the title, the short title and the abstract, both at the top level and in `entry`, so no template, path or link sees the stored TeX. An entry whose `hasTexTitle()` is false keeps its text.
+
+Two replacements prepare a formula for MathJax. `\ensuremath` is removed because MathJax does not define it, and U+02C6 becomes `^` because `unicode2latex` 3.0.3 returns it for `\textasciicircum`. The second one goes away with the upgrade of `@retorquere/bibtex-parser`. The `Text` form comes from that parser, which turns math into Unicode while it reads a database: the formula goes through it as a field of an entry. `src/core/parsing/latex-commands.ts` holds the table of commands both uses share. An index without a Unicode character stays on the line (`KS⁰`), and a formula with a command that has no character stays TeX.
+
+`renderFormulas()` in `src/ui/render-math.ts` is the only place that draws. It replaces each formula in the text of an element with the output of `renderMath`. `renderTitle()` uses it for result rows, `ReferencesView` for its items, and `src/ui/link-math.ts` for the text of a link, which Obsidian prints as plain text:
+
+| Surface                              | Mechanism                                                                                  |
+| ------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Reading view, embeds, hover previews | `renderLinkAliasMath`, a Markdown post processor on aliased internal links                 |
+| Live Preview                         | `linkMath`, a CodeMirror view plugin on the text of aliased wiki links and Markdown links  |
 
 The editor extension follows Obsidian's own Live Preview widgets: it draws nothing in source mode, shows the source of a link that the cursor touches while the editor has focus or that holds a match of the search in the note, and waits with a redraw while the mouse button is pressed, so a click still follows the link. The cursor of a note that was just opened does not count until it is set or the note is edited. Once a formula has its styles and fonts, the extension asks CodeMirror to measure the lines again, because the formula is not as large as its source. The post processor returns a promise that resolves once the formulas are drawn, because Obsidian waits for it before it prints a note to PDF. `UIService` registers both. The `@codemirror/*` packages are external in the bundle, because an extension only works with the CodeMirror instance Obsidian provides.
 
@@ -867,6 +879,10 @@ flowchart TD
     RENDER --> RESULT["Result&lt;string, TemplateRenderError&gt;"]
 ```
 
+### Note Rendering
+
+`renderNote()` renders the content of a literature note for `NoteService`, `CitationService` and `BatchNoteOrchestrator`. Obsidian typesets formulas in the text of a note and shows its properties as plain text, so the template is rendered with the `Tex` form, and the frontmatter is taken from a second render with the `Text` form (see [Formula Rendering](#formula-rendering)). The second render runs only when the frontmatter of the first one holds a `$`.
+
 ### Template Variables
 
 Built from `Entry` fields and extras:
@@ -957,7 +973,7 @@ flowchart TD
 
     subgraph Create["File Creation"]
         C1["ContentTemplateResolver.resolve()"]
-        C2["templateService.render(template, variables)"]
+        C2["templateService.renderNote(template, entry)"]
         C3["ensureFolderExists(folderPath)\n(recursive, race-safe)"]
         C4["vault.create(path, content)"]
         C1 --> C2 --> C3 --> C4
@@ -970,6 +986,8 @@ flowchart TD
 ```
 
 ### File Discovery Strategy
+
+Levels 1 to 4 look for each name the plugin gives a note: the present one with formulas as text, then the one of version 0.7.7 or older with the formulas as stored. An old note is therefore found under its old name and not created again. `hasGeneratedName()` and `findCitekeyForFile()` accept both names as well.
 
 The 5-level lookup handles real-world scenarios:
 
@@ -1591,8 +1609,8 @@ classDiagram
 | Interface                  | Key Methods                                                                                                                         |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `ILibraryService`          | `load(isRetry?, options?)`, `getSortedEntries(order)`, `dispose()`, `library`, `state`, `searchService`, `store`                    |
-| `ITemplateService`         | `render()`, `getTitle()`, `getMarkdownCitation()`, `validate()`, `getTemplateVariables()`                                           |
-| `INoteService`             | `getPathForCitekey()`, `findExistingLiteratureNoteFile()`, `getOrCreateLiteratureNoteFile()`, `openLiteratureNote()`                |
+| `ITemplateService`         | `render()`, `renderNote()`, `getTitle()`, `getMarkdownCitation()`, `validate()`, `getTemplateVariables()`                                           |
+| `INoteService`             | `getPathForCitekey()`, `hasGeneratedName()`, `findExistingLiteratureNoteFile()`, `getOrCreateLiteratureNoteFile()`, `openLiteratureNote()`                |
 | `ICitationService`         | `getEntry()`, `getMarkdownCitation()`, `getTitleForCitekey()`, `getInitialContentForCitekey()`                                      |
 | `IBatchNoteOrchestrator`   | `preview(request)`, `execute(request, onProgress?)`                                                                                 |
 | `IContentTemplateResolver` | `resolve(noteKind?, entryType?)`, `listTemplateSources()`, `readTemplate(path)`, `migrateInlineToFile()`, `ensureDefaultTemplate()` |

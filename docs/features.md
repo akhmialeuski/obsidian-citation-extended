@@ -15,6 +15,7 @@ Opens (or creates) a literature note for a selected reference.
 - The title, folder, and content are configured in settings
 - If "Disable automatic note creation" is enabled, only existing notes are opened
 - Notes can be organized in subfolders using `/` in the title template (e.g. `{{type}}/{{citekey}}`)
+- LaTeX formulas in a title are rendered in the text of the note and written with Unicode characters in its properties and file name. See [Titles with Formulas](use-cases/creating-literature-notes.md#titles-with-formulas)
 - Illegal filename characters (`: * ? " < > |`) are replaced with a configurable string (default `_`). See [Filename sanitization replacement](configuration.md#filename-sanitization-replacement)
 
 **How it works:** A search modal opens where you type to find a reference by title, author, year, or citekey. Press Enter to open the corresponding literature note. If the note doesn't exist, it's created from your content template. The footer of the modal lists the other keys:
@@ -37,7 +38,7 @@ Inserts a wiki-link or markdown link to a literature note at the cursor position
 - If the note doesn't exist, it is created automatically (unless disabled in settings)
 - **Markdown links** use the citekey as display text: `[smith2023](path/to/note.md)`, which preserves special characters (colons, slashes) that would be stripped from filenames
 - **Wiki links** use the note title: `[[Reading notes/@smith2023]]`. When the file name differs from the title, because a file name cannot hold a character of it, or when the title has a formula, the title is added as the alias: `[[Attention_ A Survey|Attention: A Survey]]`. A note you renamed keeps its own name in the link
-- **Formulas in an alias** are rendered, both in Live Preview and in Reading view. See [Links to Titles with Formulas](use-cases/linking-literature-notes.md#links-to-titles-with-formulas)
+- **Formulas in the text of a link** are rendered, both in Live Preview and in Reading view. See [Links to Titles with Formulas](use-cases/linking-literature-notes.md#links-to-titles-with-formulas)
 - **Custom display text**: set `Literature note link display template` in settings to use a Handlebars template like `{{authorString}} ({{year}})` for both link types (see [Configuration](configuration.md#literature-note-link-display-template))
 
 **How it works:** Select a reference from the search modal, and a link to its literature note is inserted where your cursor was. Useful for referencing sources inline while writing.

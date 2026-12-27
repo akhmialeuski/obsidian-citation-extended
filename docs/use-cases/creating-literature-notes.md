@@ -94,6 +94,28 @@ The plugin uses a four-step lookup to find existing notes:
 
 This means you can freely reorganize your literature notes into project folders, tag-based folders, or any structure you prefer. The plugin will still find them.
 
+### Titles with Formulas
+
+Titles in physics and mathematics often carry LaTeX between dollar signs. Obsidian typesets a formula only in the text of a note, and shows properties, file names, tabs and link suggestions as plain text. The plugin writes the formula for each place, so the template needs nothing special. For the title
+
+```latex
+Decays of $J/\ensuremath{\psi}$ with $\Lambda_b^0$ and $K_S^0$
+```
+
+the template below and the note title template `{{title}}` give:
+
+| Place                       | Written as                                         | You see                        |
+| --------------------------- | -------------------------------------------------- | ------------------------------ |
+| `# {{title}}` in the text   | `Decays of $J/{\psi}$ with $\Lambda_b^0$ and $K_S^0$` | The typeset formulas           |
+| `title: {{quote title}}`    | `Decays of J/ψ with Λb⁰ and KS⁰`                   | The same                       |
+| The file name               | `Decays of J_ψ with Λb⁰ and KS⁰.md`                | The same                       |
+
+- **Slashes** are replaced only in the file name. The properties and the text of the note keep `J/ψ`.
+- **Indices** without a Unicode character stay on the line, as the `b` and the `S` above.
+- **A formula with a command that has no Unicode character**, such as a macro of the publisher, stays LaTeX in the properties and in the file name.
+- **Notes created by version 0.7.7 or older** have the LaTeX source in their names. The plugin still finds them under these names and creates no second note. You can rename such a note in Obsidian to the new name, which updates the links to it.
+- **Titles from a Hayagriva database** keep their formulas as they are, because Hayagriva writes math in Typst syntax.
+
 ## Template Setup
 
 Create a file in your vault (e.g., `Templates/literature-note.md`) with the following content:
