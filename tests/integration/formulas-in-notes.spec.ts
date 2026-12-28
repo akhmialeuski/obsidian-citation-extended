@@ -39,7 +39,7 @@ aliases:
 `;
 
 const NAME =
-  'Spin of $X(2370)$ as ${0}\u02c6{_ensuremath{-}+}$ from $J__ensuremath{_psi}$.md';
+  'Spin of $X(2370)$ as ${0}^{_ensuremath{-}+}$ from $J__ensuremath{_psi}$.md';
 
 function setUp(...files: string[]) {
   const vault: IVaultFile[] = files.map((path) => ({

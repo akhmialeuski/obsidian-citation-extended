@@ -26,6 +26,8 @@ The plugin supports loading bibliography data from multiple sources and formats.
 - **Zotero + Better BibTeX:** Right-click collection → Export → Better BibLaTeX → check "Keep updated"
 - The exported `.bib` file updates automatically when you add or modify references
 - BibLaTeX parsing is slower than CSL-JSON (noticeable on libraries with 5000+ entries)
+- A citation key cannot contain `(`, `)`, `%`, `=` or `\`, which Biber does not accept either. An entry with such a key is left out or gets a shortened key, so rename the key in your reference manager. Better BibTeX avoids these characters by default
+- Fields must be separated by commas, as BibTeX requires. An entry with a missing comma is left out and reported as a [parse warning](features.md#parse-warnings)
 
 ## Source Types
 

@@ -69,12 +69,12 @@ When you use `{{citekey}}` or `{{title}}`, you're accessing a shortcut. Behind t
     id: "smith2020",
     type: "article-journal",
     title: "The Art of Code",
-    data: { ... }              ← raw parser output
+    data: { ... }              ← fields of the source entry
   }
 }
 ```
 
-The `entry` object is the internal representation of your reference serialized via `toJSON()`. It includes all public properties AND all getters (citekey, year, note, zoteroSelectURI). The `entry.data` sub-object contains the **raw output from the bibliography parser** — this is where custom fields live.
+The `entry` object is the internal representation of your reference serialized via `toJSON()`. It includes all public properties AND all getters (citekey, year, note, zoteroSelectURI). The `entry.data` sub-object holds the fields of the source entry, and this is where custom fields live. For a `.bib` file the plugin defines its shape: `fields` holds the values, and `creators` holds the names. A field that the entry has more than once, such as one `annotation` per note, holds every value in the order of the file.
 
 ### BibLaTeX (`.bib`) — Accessing Custom Fields
 
@@ -116,7 +116,7 @@ Each of these fields is accessible in templates:
 {{entry.data.fields.langid}}
 ```
 
-**Important:** Many BibLaTeX fields are arrays internally (the parser wraps values in arrays). The standard variables like `{{title}}` extract the first element automatically. When accessing `entry.data.fields.*` directly, use `.[0]` to get the first element if you get `[object Object]` instead of a string:
+**Important:** Many BibLaTeX fields are arrays internally (the plugin wraps values in arrays). The standard variables like `{{title}}` extract the first element automatically. When accessing `entry.data.fields.*` directly, use `.[0]` to get the first element if you get `[object Object]` instead of a string:
 
 ```handlebars
 {{! If entry.data.fields.file is an array: }}
@@ -136,7 +136,7 @@ Each of these fields is accessible in templates:
 | `entry.data.fields.shorttitle` | Short title |
 | `entry.data.fields.addendum` | Additional information |
 | `entry.data.fields.howpublished` | How the work was published |
-| `entry.data.creators.editor` | Editor names (array of `{firstName, lastName}`) |
+| `entry.data.creators.editor` | Editor names (array of `{firstName, prefix, lastName, suffix}`, or `{literal}` for an organization) |
 
 ### CSL-JSON (`.json`) — Accessing Custom Fields
 
@@ -181,12 +181,12 @@ If you're unsure what fields your bibliography contains, use the `quote` helper 
 {{quote entry}}
 ```
 
-**See all raw parser fields (BibLaTeX):**
+**See all fields of a BibLaTeX entry:**
 ```handlebars
 {{quote entry.data.fields}}
 ```
 
-**See the full raw parser output:**
+**See the whole `entry.data`:**
 ```handlebars
 {{quote entry.data}}
 ```
@@ -235,7 +235,7 @@ To see all variables programmatically (for developers), the `IntrospectionServic
 
 ### Fallback Priority
 
-When a variable name exists both as a standard shortcut and as a dynamic variable, the **standard shortcut wins**. For example, `{{title}}` always uses the shortcut value (from `entry.title`), not a raw parser field.
+When a variable name exists both as a standard shortcut and as a dynamic variable, the **standard shortcut wins**. For example, `{{title}}` always uses the shortcut value (from `entry.title`), not a field of the source entry.
 
 ---
 
@@ -245,7 +245,7 @@ The `{{entry}}` variable contains the full internal representation of the refere
 
 - All public properties (`id`, `type`, `title`, `author`, `abstract`, etc.)
 - All getters (`citekey`, `year`, `note`, `zoteroSelectURI`, `authorString`)
-- The `data` sub-object with raw parser output
+- The `data` sub-object with the fields of the source entry
 
 Use `{{quote entry}}` to inspect the full structure of any entry. This is the most reliable way to discover what data is available for your specific bibliography format and reference manager.
 

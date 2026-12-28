@@ -44,27 +44,29 @@ describe('biblatex library', () => {
 });
 
 describe('biblatex regression tests', () => {
-  test('regression 7f9aefe (non-fatal parser error handling)', () => {
+  test('regression 7f9aefe (\\dag in a title)', () => {
     const load = () => {
       loadBibLaTeXLibrary(loadBibLaTeXEntries('regression_7f9aefe.bib'));
     };
 
-    // \dag has no unicode2latex mapping — falls through to errorHandler as a warning
     const warnCallback = jest.fn();
     jest.spyOn(global.console, 'warn').mockImplementation(warnCallback);
 
     expect(load).not.toThrow();
-    expect(warnCallback.mock.calls.length).toBe(1);
+    expect(warnCallback).not.toHaveBeenCalled();
+    expect(
+      loadBibLaTeXEntries('regression_7f9aefe.bib')[0].fields.title[0],
+    ).toMatch(/†$/);
   });
 
-  test('regression fe15ef6 (fatal parser error handling)', () => {
+  test('regression fe15ef6 (syntax error handling)', () => {
     const load = () => {
       loadBibLaTeXLibrary(loadBibLaTeXEntries('regression_fe15ef6.bib'));
     };
 
     // Make sure we log warning
     const warnCallback = jest.fn();
-    jest.spyOn(global.console, 'error').mockImplementation(warnCallback);
+    jest.spyOn(global.console, 'warn').mockImplementation(warnCallback);
 
     expect(load).not.toThrow();
     expect(warnCallback.mock.calls.length).toBe(1);

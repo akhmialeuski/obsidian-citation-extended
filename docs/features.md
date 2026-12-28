@@ -200,7 +200,7 @@ The count disappears once the database loads without warnings. A load also shows
 
 ```
 Citations: Loaded 1234 entries with 57 parse warnings. Check console for details.
-Unhandled command: \mymacro
+unhandled control sequence \mymacro
 ```
 
 A database that repeats the same warnings on every reload therefore shows the notice once, and later reloads update only the status bar. The same list also carries a database that failed to load while others loaded, a Readwise outage served from the cache and a failed PDF annotation fetch, so each of these shows a notice when it first appears and again when it returns after a load without it. A syntax error message contains its line number, so it counts as new when an edit above it shifts the line. When every database fails to load, the plugin shows its error notice every time. The messages themselves are written to the developer console, which opens with `Ctrl+Shift+I` on Windows and Linux or `Cmd+Option+I` on macOS.

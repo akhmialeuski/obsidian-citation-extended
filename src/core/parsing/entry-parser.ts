@@ -1,9 +1,7 @@
-import * as BibTeXParser from '@retorquere/bibtex-parser';
-import { latex as latexToUnicode } from 'unicode2latex';
-
 import { DatabaseType, DATABASE_FORMATS } from '../types/database';
 import { EntryData } from '../adapters/biblatex-adapter';
 import { ParseErrorInfo, ParseWorkerResponse } from '../types/worker-protocol';
+import { parseBibLaTeX } from './biblatex-parser';
 import { parseHayagrivaYaml } from './hayagriva-parser';
 
 /**
@@ -15,106 +13,9 @@ interface ParseResult {
   parseErrors: ParseErrorInfo[];
 }
 
-/**
- * Supplementary LaTeX-command → Unicode replacements for command spellings
- * that the unicode2latex `latex` table does not contain (it knows e.g.
- * `\lbrace`/`\ldots` but not the `\textbraceleft`/`\dots` aliases that
- * Zotero/Better BibTeX exports emit). Without these, every occurrence floods
- * the load warnings with "Unhandled command" AND silently drops the glyph
- * from titles/abstracts.
- *
- * Upgrading unicode2latex (3.x → 7.x) was evaluated as the standard fix, but
- * v7 is a breaking API redesign (split table files, different exports), so
- * this small alias table is kept instead.
- *
- * Keys are matched against the trimmed `node.source`, so multi-command
- * sequences (`\cyrchar\cyryat`) are supported. Styling/spacing commands map
- * to an empty string: their arguments are separate AST text nodes and are
- * preserved in the output.
- */
-const LATEX_COMMAND_FALLBACKS: Record<string, string> = {
-  '\\textbraceleft': '{',
-  '\\textbraceright': '}',
-  '\\dots': '…',
-  '\\textnumero': '№',
-  '\\texthorizontalbar': '―', // U+2015 HORIZONTAL BAR (not an em-dash)
-  '\\textpm': '±',
-  '\\copyright': '©',
-  '\\textlnot': '¬',
-  '\\textsurd': '√',
-  '\\prime': '′', // U+2032 PRIME (not an apostrophe)
-  // The parser resolves modern \cyrchar pairs itself, but not the archaic yat.
-  '\\cyrchar\\cyryat': 'ѣ',
-  '\\cyrchar\\CYRYAT': 'Ѣ',
-  // Math styling / spacing / wrapper commands: drop the command itself.
-  '\\mathbf': '',
-  '\\mathsfbf': '',
-  '\\mkern': '',
-  '\\ensuremath': '',
-};
-
 function parseCslJson(raw: string): ParseResult {
   const data: unknown = JSON.parse(raw);
   return { entries: data as EntryData[], parseErrors: [] };
-}
-
-function parseBibLaTeX(raw: string): ParseResult {
-  const parseErrors: ParseErrorInfo[] = [];
-
-  const options: BibTeXParser.ParserOptions = {
-    errorHandler: (err) => {
-      const msg = String(err);
-      parseErrors.push({ message: msg });
-      console.warn(
-        'Citation plugin: non-fatal error loading BibLaTeX entry:',
-        err,
-      );
-    },
-    unknownCommandHandler: (node) => {
-      const src = node.source.trim();
-      const unicode =
-        latexToUnicode[src] ??
-        latexToUnicode[`${src}{}`] ??
-        LATEX_COMMAND_FALLBACKS[src];
-      if (unicode === undefined) {
-        // No mapping found — record as non-fatal error (same as errorHandler path)
-        // Cannot re-throw: the parser doesn't route unknownCommandHandler throws
-        // through errorHandler, it crashes instead.
-        const msg = `Unhandled command: ${node.command}`;
-        parseErrors.push({ message: msg });
-        console.warn(
-          'Citation plugin: non-fatal error loading BibLaTeX entry:',
-          msg,
-        );
-      }
-      // The parser's Node union isn't directly constructible from external code.
-      // This cast is safe: clean_command() returns identical { kind: 'Text' } nodes internally.
-      return {
-        kind: 'Text',
-        value: unicode ?? '',
-        loc: node.loc,
-        source: unicode ?? '',
-      } as unknown as ReturnType<
-        NonNullable<
-          Exclude<BibTeXParser.ParserOptions['unknownCommandHandler'], false>
-        >
-      >;
-    },
-  };
-
-  const parsed = BibTeXParser.parse(raw, options);
-
-  for (const error of parsed.errors) {
-    const msg = `Fatal error (line ${error.line}, column ${error.column}): ${error.message}`;
-    parseErrors.push({ message: msg });
-    console.error(
-      `Citation plugin: fatal error loading BibLaTeX entry` +
-        ` (line ${error.line}, column ${error.column}):`,
-      error.message,
-    );
-  }
-
-  return { entries: parsed.entries, parseErrors };
 }
 
 function parseHayagriva(raw: string): ParseResult {

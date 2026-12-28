@@ -39,9 +39,6 @@ const MATH =
 /** A TeX control word ends at the first non-letter. */
 const ENSUREMATH = /\\ensuremath(?![A-Za-z])/g;
 
-/** U+02C6, which unicode2latex 3.0.3 returns for `\textasciicircum`. */
-const MODIFIER_CIRCUMFLEX = /\u02c6/g;
-
 /** The formulas of `text`, in order. Prices and escaped dollars are none. */
 export function findFormulas(text: string): Formula[] {
   const formulas: Formula[] = [];
@@ -61,13 +58,9 @@ export function findFormulas(text: string): Formula[] {
   return formulas;
 }
 
-/**
- * `\ensuremath{x}` is `x` once in math mode, and MathJax does not define it.
- * U+02C6 has no meaning in TeX math, so there it can only be a lost `^`. The
- * second replacement goes away with the upgrade of the BibTeX parser.
- */
+/** `\ensuremath{x}` is `x` once in math mode, and MathJax does not define it. */
 function toMathJaxSource(source: string): string {
-  return source.replace(ENSUREMATH, '').replace(MODIFIER_CIRCUMFLEX, '^');
+  return source.replace(ENSUREMATH, '');
 }
 
 /** `text` with its formulas in the given form. */

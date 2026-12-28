@@ -49,6 +49,17 @@ export default {
       "require('fs')": "require('original-fs')",
     }),
 
+    // The parser's WebAssembly module, embedded so that main.js stays the only
+    // script of the plugin. tests/helpers/bibtex-parser-wasm.cjs mirrors it.
+    {
+      name: 'inline-wasm',
+      load(id) {
+        if (!id.endsWith('.wasm')) return null;
+        const base64 = fs.readFileSync(id, 'base64');
+        return `export default '${base64}';`;
+      },
+    },
+
     typescript({
       outputToFilesystem: false,
     }),
