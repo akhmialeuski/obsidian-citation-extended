@@ -16,6 +16,7 @@ import {
   findCitekeyOccurrences,
 } from '../../application/citekey-extractor';
 import { LoadingStatus } from '../../library/library-state';
+import { renderFormulas } from '../render-math';
 
 /** Stable identifier used to register and reveal the references leaf. */
 export const REFERENCES_VIEW_TYPE = 'citation-extended-references';
@@ -161,7 +162,7 @@ export class ReferencesView extends ItemView {
       const entry = library.entries[citekey];
       const rendered = this.renderReferenceText(entry, citekey);
       this.lastRendered.push(rendered);
-      this.renderReferenceItem(listEl, citekey, rendered, entry !== undefined);
+      this.renderReferenceItem(listEl, citekey, rendered, entry);
     }
   }
 
@@ -184,15 +185,19 @@ export class ReferencesView extends ItemView {
     listEl: HTMLElement,
     citekey: string,
     text: string,
-    found: boolean,
+    entry: Entry | undefined,
   ): void {
+    const found = entry !== undefined;
     const item = listEl.createDiv({
       cls: found
         ? 'citation-extended-ref-item'
         : 'citation-extended-ref-item is-missing',
     });
     setTooltip(item, ReferencesView.itemTooltip(found));
-    item.createDiv({ cls: 'citation-extended-ref-text', text });
+
+    const textEl = item.createDiv({ cls: 'citation-extended-ref-text', text });
+    if (entry?.hasTexTitle()) void renderFormulas(textEl);
+
     item.createDiv({
       cls: 'citation-extended-ref-key',
       text: found ? `@${citekey}` : `@${citekey} (not in library)`,

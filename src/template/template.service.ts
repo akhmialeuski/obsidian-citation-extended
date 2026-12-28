@@ -2,6 +2,7 @@ import Handlebars from 'handlebars';
 import { CitationsPluginSettings } from '../ui/settings/settings';
 import {
   Entry,
+  FormulaForm,
   TemplateContext,
   Result,
   ok,
@@ -25,8 +26,9 @@ export class TemplateService implements ITemplateService {
   public getTemplateVariables(
     entry: Entry,
     extras?: { selectedText?: string },
+    form?: FormulaForm,
   ): TemplateContext {
-    return entry.toTemplateContext(extras);
+    return entry.toTemplateContext(extras, form);
   }
 
   private compile(templateStr: string): Handlebars.TemplateDelegate {

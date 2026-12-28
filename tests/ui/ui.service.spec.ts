@@ -1,10 +1,7 @@
 /** @jest-environment jsdom */
 import { UIService } from '../../src/services/ui.service';
 import { LoadingStatus, LibraryState } from '../../src/library/library-state';
-import {
-  linkAliasMath,
-  renderLinkAliasMath,
-} from '../../src/ui/link-alias-math';
+import { linkMath, renderLinkAliasMath } from '../../src/ui/link-math';
 
 const mockNotificationsShow = jest.fn();
 
@@ -90,6 +87,7 @@ function makePlugin(initialState: LibraryState) {
     registerView: jest.fn(),
     registerMarkdownPostProcessor: jest.fn(),
     registerEditorExtension: jest.fn(),
+    register: jest.fn(),
     addRibbonIcon: jest.fn(),
     libraryService: {
       store: {
@@ -737,7 +735,27 @@ describe('UIService', () => {
     expect(plugin.registerMarkdownPostProcessor).toHaveBeenCalledWith(
       renderLinkAliasMath,
     );
-    expect(plugin.registerEditorExtension).toHaveBeenCalledWith(linkAliasMath);
+    expect(plugin.registerEditorExtension).toHaveBeenCalledWith(linkMath);
+  });
+
+  it('draws the formulas of aliases until the plugin is unloaded', () => {
+    const { plugin } = makePlugin({
+      status: LoadingStatus.Idle,
+      parseErrors: [],
+    });
+    const render = (): object => ({});
+    const aliases = { render };
+    plugin.app = {
+      ...plugin.app,
+      metadataTypeManager: { registeredTypeWidgets: { aliases } },
+    } as never;
+
+    new UIService(plugin as never).init();
+    expect(aliases.render).not.toBe(render);
+
+    const [[unload]] = plugin.register.mock.calls as [[() => void]];
+    unload();
+    expect(aliases.render).toBe(render);
   });
 
   describe('dispose', () => {

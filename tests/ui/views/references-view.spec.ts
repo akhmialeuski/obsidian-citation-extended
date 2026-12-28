@@ -18,6 +18,9 @@ jest.mock(
     setIcon: jest.fn(),
     setTooltip: jest.fn(),
     WorkspaceLeaf: class {},
+    loadMathJax: () => Promise.resolve(),
+    finishRenderMath: () => Promise.resolve(),
+    renderMath: (source: string) => mathElement(source),
   }),
   { virtual: true },
 );
@@ -29,9 +32,12 @@ import {
 } from '../../../src/ui/views/references-view';
 import { LoadingStatus } from '../../../src/library/library-state';
 import { createMockEntry } from '../../helpers/mock-obsidian';
+import { installCreateSpan, mathElement } from '../../helpers/obsidian-dom';
 
 // Polyfill Obsidian-specific HTMLElement helpers for jsdom
 beforeAll(() => {
+  installCreateSpan();
+
   /* eslint-disable @typescript-eslint/no-explicit-any */
   const proto = HTMLElement.prototype as any;
   if (!proto.empty) {
@@ -39,11 +45,13 @@ beforeAll(() => {
       this.innerHTML = '';
     };
   }
+
   if (!proto.addClass) {
     proto.addClass = function (this: HTMLElement, cls: string) {
       this.classList.add(cls);
     };
   }
+
   if (!proto.createEl) {
     proto.createEl = function (
       this: HTMLElement,
@@ -60,11 +68,13 @@ beforeAll(() => {
       return el;
     };
   }
+
   if (!proto.createDiv) {
     proto.createDiv = function (this: HTMLElement, opts?: unknown) {
       return (this as any).createEl('div', opts);
     };
   }
+
   if (!proto.createSpan) {
     proto.createSpan = function (this: HTMLElement, opts?: unknown) {
       return (this as any).createEl('span', opts);
@@ -302,6 +312,28 @@ describe('ReferencesView', () => {
     // Debounced — flush the timer.
     await new Promise((r) => setTimeout(r, 600));
     expect(renderSpy).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['renders the formulas of a reference', true, ['\\psi']],
+    ['keeps the source of a formula that is not TeX', false, []],
+  ])('%s', async (_name, hasTex, expected) => {
+    const entry = createMockEntry({ id: 'a' });
+    jest.spyOn(entry, 'hasTexTitle').mockReturnValue(hasTex);
+    const { view, deps } = makeView({
+      library: { entries: { a: entry } },
+      content: '[@a]',
+    });
+    deps.templateService.render.mockReturnValue({
+      ok: true,
+      value: 'On $\\psi$ decays',
+    });
+
+    await view.onOpen();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const formulas = contentEl(view).querySelectorAll('mjx-container');
+    expect(Array.from(formulas, (el) => el.textContent)).toEqual(expected);
   });
 
   it('copies the rendered bibliography to the clipboard', async () => {

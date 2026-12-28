@@ -28,6 +28,37 @@ export async function renderFormulas(
   }
 }
 
+/**
+ * Put every formula of `root` that is split over several elements into one text
+ * node. Obsidian marks the letters of a match with an element each, also inside
+ * a formula, where the marks have to go.
+ */
+export function joinFormulas(root: HTMLElement): void {
+  const text = root.textContent ?? '';
+
+  for (const { from, to } of findFormulas(text).reverse()) {
+    const range = rangeOf(root, from, to);
+    if (range.startContainer === range.endContainer) continue;
+
+    range.deleteContents();
+    range.insertNode(root.ownerDocument.createTextNode(text.slice(from, to)));
+  }
+}
+
+/** The part of `root` that holds the characters `from` to `to` of its text. */
+function rangeOf(root: HTMLElement, from: number, to: number): Range {
+  const range = root.ownerDocument.createRange();
+  let end = 0;
+
+  for (const node of textNodesOf(root)) {
+    const start = end;
+    end += node.length;
+    if (start <= from && from < end) range.setStart(node, from - start);
+    if (start < to && to <= end) range.setEnd(node, to - start);
+  }
+  return range;
+}
+
 function textNodesOf(root: DocumentFragment | HTMLElement): Text[] {
   const walker = root.ownerDocument.createTreeWalker(
     root,

@@ -1,8 +1,18 @@
 /**
- * Reads the markup a reference manager stores in the plain string of a title:
- * TeX formulas and Zotero's rich text tags. The search results render both, and
- * a link to a literature note has to write them so that Obsidian can show them.
+ * The one place that knows the markup a reference manager stores in the plain
+ * string of a title: TeX formulas and Zotero's rich text tags. Whoever shows a
+ * title or writes it into a note asks this module for the form it can show.
  */
+
+/** How a formula is written. */
+export const FORMULA_FORMS = {
+  /** TeX that MathJax understands, for whatever is drawn. */
+  Tex: 'tex',
+  /** As the database has it. Notes are named so, and found by that name. */
+  Stored: 'stored',
+} as const;
+
+export type FormulaForm = (typeof FORMULA_FORMS)[keyof typeof FORMULA_FORMS];
 
 /** A formula of a text: its span with the dollar signs, and its TeX. */
 export interface Formula {
@@ -58,6 +68,18 @@ export function findFormulas(text: string): Formula[] {
  */
 function toMathJaxSource(source: string): string {
   return source.replace(ENSUREMATH, '').replace(MODIFIER_CIRCUMFLEX, '^');
+}
+
+/** `text` with its formulas in the given form. */
+export function writeFormulas(text: string, form: FormulaForm): string {
+  if (form === FORMULA_FORMS.Stored) return text;
+
+  return findFormulas(text).reduceRight((result, { from, to, tex }) => {
+    const delimiter = text.startsWith('$$', from) ? '$$' : '$';
+    return (
+      result.slice(0, from) + delimiter + tex + delimiter + result.slice(to)
+    );
+  }, text);
 }
 
 /**

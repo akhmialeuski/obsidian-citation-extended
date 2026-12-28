@@ -1,4 +1,5 @@
 import { Entry, TemplateContext, Result, TemplateRenderError } from './core';
+import type { FormulaForm } from './core';
 import { Library } from './core';
 import { LibraryState } from './library/library-state';
 import type { LibraryLoadOptions } from './library/library.service';
@@ -23,6 +24,7 @@ export interface ITemplateService {
   getTemplateVariables(
     entry: Entry,
     extras?: { selectedText?: string },
+    form?: FormulaForm,
   ): TemplateContext;
   render(
     templateStr: string,

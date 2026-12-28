@@ -15,10 +15,7 @@ import {
   ViewPlugin,
 } from '@codemirror/view';
 
-import {
-  linkAliasMath,
-  renderLinkAliasMath,
-} from '../../src/ui/link-alias-math';
+import { linkMath, renderLinkAliasMath } from '../../src/ui/link-math';
 import { htmlToFragment } from '../helpers/html-to-fragment';
 import { installCreateSpan, mathElement } from '../helpers/obsidian-dom';
 
@@ -60,37 +57,94 @@ const { editorLivePreviewField, livePreviewState } =
 /** Any highlighting tag: a node is only named when its token has one. */
 const [{ tag }] = defaultHighlightStyle.specs;
 
+type LinkPart =
+  'text' | 'target' | 'alias' | 'label' | 'bareLabel' | 'end' | 'url';
+
+/** What opens or closes a part of a link, the names of it, and what follows. */
+const BRACKETS: Record<LinkPart, [RegExp, string, LinkPart][]> = {
+  text: [
+    [/^https?:\S+/, 'url', 'text'],
+    [/^\[\[/, 'formatting-link formatting-link-start', 'target'],
+    [/^!\[/, 'formatting formatting-image image link', 'text'],
+    [/^\[(?=[^\]]+\](?:\(| ?\[))/, 'formatting formatting-link link', 'label'],
+    [/^\[/, 'formatting formatting-link hmd-barelink link', 'bareLabel'],
+  ],
+  target: [
+    [/^\]\]/, 'formatting-link formatting-link-end', 'text'],
+    [/^\|/, 'hmd-internal-link link-alias-pipe', 'alias'],
+  ],
+  alias: [
+    [/^\]\]/, 'formatting-link formatting-link-end', 'text'],
+    [/^\|/, 'hmd-internal-link link-alias-pipe', 'alias'],
+  ],
+  label: [[/^\]/, 'formatting formatting-link link', 'end']],
+  bareLabel: [[/^\]/, 'formatting formatting-link hmd-barelink link', 'end']],
+  end: [[/^\(/, 'formatting formatting-link-string string url', 'url']],
+  url: [[/^\)/, 'formatting formatting-link-string string url', 'text']],
+};
+
+/** The names of a character of each part. A `_` may open emphasis. */
+const PART_NAMES: Record<LinkPart, string | null> = {
+  text: null,
+  target: 'hmd-internal-link link-has-alias',
+  alias: 'hmd-internal-link link-alias',
+  label: 'link',
+  bareLabel: 'hmd-barelink link',
+  end: null,
+  url: 'string url',
+};
+
 /**
- * Names the nodes of a wiki link as Obsidian's Markdown mode does. A `_` in an
- * alias becomes a node of its own there, because it may open emphasis, and so
- * does every `|`, which is named as if it opened another alias.
+ * Names the nodes of a link as Obsidian's Markdown mode does. A `_` in the text
+ * becomes a node of its own there, because it may open emphasis, and so does
+ * every `|` of a wiki link, which is named as if it opened another alias. A `[`
+ * is a bare link unless an address follows the first `]`, so a link with
+ * brackets in its text is one as well. The text of a link ends with the line.
  */
-const wikiLinks = StreamLanguage.define<{ part: 'text' | 'target' | 'alias' }>({
+const links = StreamLanguage.define<{ part: LinkPart }>({
   startState: () => ({ part: 'text' }),
   token(stream, state) {
-    if (stream.match(state.part === 'text' ? '[[' : ']]')) {
-      state.part = state.part === 'text' ? 'target' : 'text';
-      return null;
-    }
-    if (state.part !== 'text' && stream.match('|')) {
-      state.part = 'alias';
-      return 'hmd-internal-link link-alias-pipe';
+    if (stream.sol()) state.part = 'text';
+
+    for (const [bracket, names, next] of BRACKETS[state.part]) {
+      if (stream.match(bracket)) {
+        state.part = next;
+        return names;
+      }
     }
 
+    if (state.part === 'label' && stream.match(/^`[^`]*`/)) {
+      return 'inline-code link';
+    }
+    if (state.part === 'bareLabel' && stream.match(/^\[[^\]]*\]/)) {
+      return PART_NAMES.bareLabel;
+    }
+
+    const names = PART_NAMES[state.part];
     const isUnderscore = stream.next() === '_';
-    if (state.part === 'text') return null;
-    if (state.part === 'target') return 'hmd-internal-link link-has-alias';
-    return isUnderscore
-      ? 'em hmd-internal-link link-alias'
-      : 'hmd-internal-link link-alias';
+    return isUnderscore && names ? `em ${names}` : names;
   },
-  tokenTable: {
-    em: tag,
-    'hmd-internal-link': tag,
-    'link-alias': tag,
-    'link-alias-pipe': tag,
-    'link-has-alias': tag,
-  },
+  tokenTable: Object.fromEntries(
+    [
+      'em',
+      'formatting',
+      'formatting-image',
+      'formatting-link',
+      'formatting-link-end',
+      'formatting-link-start',
+      'formatting-link-string',
+      'hmd-barelink',
+      'hmd-internal-link',
+      'image',
+      'inline-code',
+      'link',
+      'link-alias',
+      'link-alias-pipe',
+      'link-has-alias',
+      'string',
+      'url',
+    ].map((name) => [name, tag]),
+  ),
 });
 
 const showMatches = StateEffect.define<Range<Decoration>[]>();
@@ -183,7 +237,7 @@ describe('renderLinkAliasMath', () => {
   });
 });
 
-describe('linkAliasMath', () => {
+describe('linkMath', () => {
   let view: EditorView;
 
   /** Holds the switch between Live Preview and source mode. */
@@ -200,12 +254,12 @@ describe('linkAliasMath', () => {
       state: EditorState.create({
         doc,
         extensions: [
-          wikiLinks,
+          links,
           viewMode.of(editorLivePreviewField.init(() => livePreview)),
           livePreviewState,
           searchMatches,
           marks,
-          linkAliasMath,
+          linkMath,
         ],
       }),
     });
@@ -277,7 +331,84 @@ describe('linkAliasMath', () => {
     expect(isInLink).toEqual([true, true]);
   });
 
+  it('draws the formulas in the text of a Markdown link', async () => {
+    await open('- [Flux of $\\nu_e$ and $K^0$](zotero://select/items/@a) here');
+
+    expect(drawn(view.dom)).toEqual(['\\nu_e', 'K^0']);
+  });
+
+  it('draws the formula of a Markdown link with brackets in its text', async () => {
+    await open(
+      '- [Value of $\\mathrm{Re}[\\sigma]$ here](a.md) and [$x$](b.md)',
+    );
+
+    expect(drawn(view.dom)).toEqual(['\\mathrm{Re}[\\sigma]', 'x']);
+  });
+
+  // The bracket that closes it is no part of a link for Obsidian, so the links
+  // after it have to be read from their own brackets.
+  it('draws the formulas after a link that goes on in the next line', async () => {
+    await open('A [long\ntext](a.md)\n[$x$](b.md) and $y$ [$z$](c.md)');
+
+    expect(drawn(view.dom)).toEqual(['x', 'z']);
+  });
+
+  // An index that opens emphasis splits the text of the link, and Obsidian marks
+  // every piece on its own.
   it.each([
+    ['[$x$ and $K_S^0K_S^0$](a.md)', '.cm-link.cm-underline'],
+    ['[[a|$x$ and $K_S^0K_S^0$]]', '.cm-hmd-internal-link.cm-underline'],
+  ])('makes a split formula a part of the link in %s', async (doc, link) => {
+    await open(doc);
+
+    const isMarked = Array.from(view.dom.querySelectorAll('mjx-container')).map(
+      (el) => el.closest(link) !== null,
+    );
+    expect(isMarked).toEqual([false, true]);
+  });
+
+  // A fold in a line splits it into two visible ranges.
+  it('draws a formula once in a line with a fold', async () => {
+    const doc = 'fold [$x$](a.md) and [$y$](b.md)';
+    await open(doc);
+    jest.spyOn(view, 'visibleRanges', 'get').mockReturnValue([
+      { from: 0, to: 2 },
+      { from: 4, to: doc.length },
+    ]);
+
+    view.dispatch({ changes: { from: 0, insert: ' ' } });
+    await flush();
+
+    expect(drawn(view.dom)).toEqual(['x', 'y']);
+  });
+
+  it('shows the source while the cursor is in the address of the link', async () => {
+    const doc = 'A [$x$](a.md) and [$y$](b.md) end';
+    await open(doc);
+    await focusEditor();
+
+    await moveCursor(doc.indexOf('a.md') + 2);
+    expect(drawn(view.dom)).toEqual(['y']);
+
+    await moveCursor(doc.length);
+    expect(drawn(view.dom)).toEqual(['x', 'y']);
+  });
+
+  // Obsidian names an address in the text like that of a link.
+  it('keeps the formula while the cursor is in an address of its own', async () => {
+    const doc = 'A [$x$](a.md) or https://b.example end';
+    await open(doc);
+    await focusEditor();
+
+    await moveCursor(doc.indexOf('b.example'));
+
+    expect(drawn(view.dom)).toEqual(['x']);
+  });
+
+  it.each([
+    ['code in a Markdown link', '[Set `$x$` here](a.md)'],
+    ['the text of an image', '![$x$](a.png)'],
+    ['text in brackets without an address', 'See [$x$] here'],
     ['a formula outside a link', 'Text $x$ here'],
     ['a link without an alias', 'See [[$_psi$ x]]'],
     ['prices in an alias', 'See [[note|$5 and $10]]'],

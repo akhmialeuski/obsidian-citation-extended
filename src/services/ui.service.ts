@@ -6,7 +6,8 @@ import { CommandRegistry } from './command-registry';
 import { ContextMenuHandler } from './context-menu-handler';
 import { WorkspaceLeaf } from 'obsidian';
 import { CitationEditorSuggest } from '../ui/suggest/citation-suggest';
-import { linkAliasMath, renderLinkAliasMath } from '../ui/link-alias-math';
+import { drawPlainTextMath } from '../ui/plain-text-math';
+import { linkMath, renderLinkAliasMath } from '../ui/link-math';
 import {
   ReferencesView,
   REFERENCES_VIEW_TYPE,
@@ -131,7 +132,8 @@ export class UIService implements IUIService {
 
     this.registerInlineSuggest();
     this.registerReferencesView();
-    this.registerLinkAliasMath();
+    this.registerLinkMath();
+    this.plugin.register(drawPlainTextMath(this.plugin.app));
   }
 
   /** Registers the inline citekey autocomplete popover. */
@@ -146,9 +148,9 @@ export class UIService implements IUIService {
   }
 
   /** Renders formulas in link aliases, in Reading view and in Live Preview. */
-  private registerLinkAliasMath(): void {
+  private registerLinkMath(): void {
     this.plugin.registerMarkdownPostProcessor(renderLinkAliasMath);
-    this.plugin.registerEditorExtension(linkAliasMath);
+    this.plugin.registerEditorExtension(linkMath);
   }
 
   /**

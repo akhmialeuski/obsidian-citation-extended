@@ -1,3 +1,4 @@
+import { FORMULA_FORMS } from '../../src/core';
 import { TestEntry } from '../helpers/mock-obsidian';
 
 jest.mock('obsidian', () => ({}), { virtual: true });
@@ -272,6 +273,32 @@ describe('Entry domain methods', () => {
       expect(ctx.zoteroSelectURI).toBe('zotero://select/items/@doe2023');
       expect(ctx.entry).toBeDefined();
       expect(ctx.selectedText).toBeUndefined();
+    });
+
+    // `{{entry.title}}` has to show the same as `{{title}}`.
+    it.each([
+      [FORMULA_FORMS.Tex, 'On ${\\psi}$'],
+      [FORMULA_FORMS.Stored, 'On $\\ensuremath{\\psi}$'],
+    ])('writes formulas as %s in every field that has them', (form, text) => {
+      const stored = 'On $\\ensuremath{\\psi}$';
+      const fields = { title: stored, titleShort: stored, abstract: stored };
+      const written = { title: text, titleShort: text, abstract: text };
+
+      const ctx = new TestEntry(fields).toTemplateContext(undefined, form);
+
+      expect(ctx).toMatchObject(written);
+      expect(ctx.entry).toMatchObject(written);
+    });
+
+    // CSL-JSON is not validated, so a field may hold `null`. A template has to
+    // take it for an absent value, not for the word.
+    it('keeps an empty field empty', () => {
+      const fields = { title: null, titleShort: null, abstract: null };
+
+      const ctx = new TestEntry(fields).toTemplateContext();
+
+      expect(ctx).toMatchObject(fields);
+      expect(ctx.entry).toMatchObject(fields);
     });
 
     it('passes selectedText via extras', () => {

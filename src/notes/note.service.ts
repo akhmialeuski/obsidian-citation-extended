@@ -10,6 +10,7 @@ import {
   vaultFolderScope,
 } from './vault-folder-scope';
 import {
+  FORMULA_FORMS,
   Library,
   LiteratureNoteNotFoundError,
   EntryNotFoundError,
@@ -145,7 +146,14 @@ export class NoteService implements INoteService {
     if (!entry) {
       throw new EntryNotFoundError(citekey);
     }
-    const variables = this.templateService.getTemplateVariables(entry);
+
+    // A repair of the formulas would rename the note, and the note that exists
+    // would no longer be found.
+    const variables = this.templateService.getTemplateVariables(
+      entry,
+      undefined,
+      FORMULA_FORMS.Stored,
+    );
     const safeVars = this.sanitizeVariablesForPath(variables);
     const titleResult = this.templateService.getTitle(safeVars);
     if (!titleResult.ok) {

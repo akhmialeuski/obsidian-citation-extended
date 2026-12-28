@@ -324,11 +324,11 @@ Templates for the **Markdown Citation** command (not literature notes). These co
 ```
 → `[smith2020]`
 
-**Inline with Obsidian link** — creates a wiki-link to the literature note with a readable display name:
+**Inline with Obsidian link** — creates a wiki-link to the literature note with a readable display name. The target has to match your note title template, here the default `@{{citekey}}`:
 ```handlebars
-[[{{title}}|{{formatNames entry.author max=1}}, {{year}}]]
+[[@{{citekey}}|{{formatNames entry.author max=1}}, {{year}}]]
 ```
-→ `[[The Art of Code|Smith et al., 2020]]`
+→ `[[@smith2020|Smith et al., 2020]]`
 
 ---
 
