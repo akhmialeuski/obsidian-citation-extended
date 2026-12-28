@@ -7,7 +7,7 @@
  *   C:\\Project\\Literature\\MyPDF.pdf
  */
 import { EntryBibLaTeXAdapter } from '../../src/core';
-import { Entry as EntryDataBibLaTeX } from '@retorquere/bibtex-parser';
+import type { EntryDataBibLaTeX } from '../../src/core';
 
 function makeEntryWithFile(fileValue: string): EntryBibLaTeXAdapter {
   const data = {

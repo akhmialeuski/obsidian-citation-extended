@@ -2,7 +2,7 @@ import { FORMULA_FORMS, writeFormulas } from '../../src/core';
 
 /** The title of a paper as the American Physical Society publishes it. */
 const APS_TITLE =
-  "Spin of $X(2370)$ as ${0}\u02c6{\\ensuremath{-}+}$ from $J/\\ensuremath{\\psi}\\ensuremath{\\rightarrow}\\ensuremath{\\gamma}{\\ensuremath{\\eta}}\u02c6{\\ensuremath{'}}$";
+  "Spin of $X(2370)$ as ${0}^{\\ensuremath{-}+}$ from $J/\\ensuremath{\\psi}\\ensuremath{\\rightarrow}\\ensuremath{\\gamma}{\\ensuremath{\\eta}}^{\\ensuremath{'}}$";
 
 describe('writeFormulas', () => {
   const toTex = (text: string): string =>
@@ -19,7 +19,7 @@ describe('writeFormulas', () => {
   });
 
   it.each([
-    'The \u02c6 accent and \\ensuremath',
+    'The accent and \\ensuremath',
     'The $50 Million Mistake, $5 or $10',
   ])('changes nothing outside a formula: %s', (text) => {
     expect(toTex(text)).toBe(text);

@@ -1,9 +1,7 @@
 /**
- * Tests for the supplementary LaTeX-command fallback table in the BibLaTeX
- * parser. Zotero/Better BibTeX exports emit command spellings that the
- * unicode2latex table does not know (\textbraceleft, \dots, \textnumero,
- * \cyrchar\cyryat, ...). Each must map to its Unicode glyph (or be dropped
- * for styling/spacing commands) WITHOUT producing an "Unhandled command"
+ * Command spellings that Zotero and Better BibTeX exports emit
+ * (\textbraceleft, \dots, \textnumero, \cyrchar\cyryat, ...). Each must map to
+ * its Unicode glyph, or be dropped for styling and spacing commands, without a
  * parse error that floods the library-load warnings.
  */
 import {
@@ -78,8 +76,8 @@ describe('LaTeX command fallbacks (BibLaTeX parse warnings)', () => {
 `);
     expect(parseErrors).toHaveLength(0);
     const abstract = entry.abstract ?? '';
-    // The argument survives even though the styling command is dropped.
-    expect(abstract).toContain('H field');
+    // \mathbf becomes markup. The others are dropped and keep their argument.
+    expect(abstract).toContain('<b>H</b> field');
     expect(abstract).toContain('X');
   });
 

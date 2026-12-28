@@ -1,11 +1,5 @@
 /**
  * Tests for HTML entity decoding in note field (GitHub issue #150).
- *
- * bibtex-parser produces several encodings:
- *   \textless / \textgreater  →  &lt; / &gt;
- *   &lt; / &gt; in input      →  &amp;lt; / &amp;gt; (double-encoded)
- *   plain < / > in braces     →  ¡ / ¿  (inverted punctuation)
- *   \href{url}{text}          →  <a href="url">text</a>
  */
 import {
   loadEntries,
@@ -29,16 +23,18 @@ function makeEntry(noteValue: string): EntryBibLaTeXAdapter {
 }
 
 describe('HTML entity decoding in note field (#150)', () => {
-  it('decodes ¡ and ¿ (parser conversion of plain < >) back to < and >', () => {
-    // bibtex-parser converts plain < > to ¡ ¿
+  it('keeps plain < and >', () => {
     const entry = makeEntry('5 < x > 3');
     expect(entry.note).toBe('5 < x > 3');
   });
 
-  it('decodes &lt; and &gt; from \\textless/\\textgreater', () => {
-    // bibtex-parser converts \textless to &lt;
+  it('converts \\textless and \\textgreater to < and >', () => {
     const entry = makeEntry('ratio \\textless 0.5 or \\textgreater 1.0');
     expect(entry.note).toBe('ratio <0.5 or >1.0');
+  });
+
+  it('keeps Spanish punctuation', () => {
+    expect(makeEntry('¿Qué? ¡Sí!').note).toBe('¿Qué? ¡Sí!');
   });
 
   it('preserves note content without entities unchanged', () => {
@@ -46,8 +42,7 @@ describe('HTML entity decoding in note field (#150)', () => {
     expect(entry.note).toBe('Just a plain note with no entities');
   });
 
-  it('converts ¡a href¿ anchor tags to Markdown links', () => {
-    // bibtex-parser converts raw <a href> to ¡a href¿
+  it('converts HTML anchor tags to Markdown links', () => {
     const entry = makeEntry(
       'See <a href="https://example.com">Example</a> for details',
     );

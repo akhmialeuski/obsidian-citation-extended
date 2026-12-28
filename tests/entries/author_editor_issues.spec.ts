@@ -4,7 +4,7 @@ import {
   EntryDataCSL,
   loadEntries,
 } from '../../src/core';
-import { Entry as EntryDataBibLaTeX } from '@retorquere/bibtex-parser';
+import type { EntryDataBibLaTeX } from '../../src/core';
 
 describe('Author/Editor Display Issues', () => {
   describe('CSL-JSON Adapter', () => {

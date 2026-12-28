@@ -126,7 +126,7 @@ export default tseslint.config(
 
     {
         // Node scripts lie outside tsconfig.json, so they are linted without type information.
-        files: ['tools/**/*.mjs'],
+        files: ['tools/**/*.mjs', 'tests/helpers/*.cjs'],
         ...tseslint.configs.disableTypeChecked,
         rules: {
             ...tseslint.configs.disableTypeChecked.rules,
@@ -134,6 +134,12 @@ export default tseslint.config(
             'obsidianmd/no-unsupported-api': 'off',
             'obsidianmd/no-view-references-in-plugin': 'off',
         },
+    },
+
+    {
+        // A .cjs file is CommonJS, where require() is the only static import.
+        files: ['tests/helpers/*.cjs'],
+        rules: { '@typescript-eslint/no-require-imports': 'off' },
     },
 
     {

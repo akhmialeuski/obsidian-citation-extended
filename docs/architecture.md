@@ -646,7 +646,7 @@ The search index and the note paths keep the stored title.
 
 ### Formula Rendering
 
-`src/core/title-markup.ts` is the one place that reads the markup in a title, without a dependency on Obsidian. `findFormulas()` applies Pandoc's `tex_math_dollars` rule to a string, `replaceMarkup()` recognises Zotero's rich text tags, and `writeFormulas()` repairs the formulas of a text for MathJax. `\ensuremath` is removed because MathJax does not define it, and U+02C6 becomes `^` because `unicode2latex` 3.0.3 returns it for `\textasciicircum`. The second replacement goes away with the upgrade of `@retorquere/bibtex-parser`.
+`src/core/title-markup.ts` is the one place that reads the markup in a title, without a dependency on Obsidian. `findFormulas()` applies Pandoc's `tex_math_dollars` rule to a string, `replaceMarkup()` recognises Zotero's rich text tags, and `writeFormulas()` repairs the formulas of a text for MathJax. `\ensuremath` is removed because MathJax does not define it.
 
 `Entry.toTemplateContext()` is the only caller of `writeFormulas()`. It repairs the title, the short title and the abstract, both at the top level and in `entry`, so whatever a template writes can be drawn. An entry whose `hasTexTitle()` is false keeps its text. `NoteService` asks for the `Stored` form when it makes a path: a repaired title would give the note another name, and the note that exists would no longer be found.
 
@@ -1418,7 +1418,7 @@ sequenceDiagram
     Note over WM: Assign to an idle worker<br/>(create lazily up to the cap,<br/>queue when saturated)
 
     WM->>W: postMessage({ id, request }, transfer)
-    Note over W: kind 'parse':<br/>ArrayBuffer → TextDecoder (in worker)<br/>BibTeX → @retorquere/bibtex-parser<br/>CSL-JSON / Readwise → JSON.parse<br/>Hayagriva → YAML parser<br/>kind 'build-index':<br/>MiniSearch.addAll → JSON
+    Note over W: kind 'parse':<br/>ArrayBuffer → TextDecoder (in worker)<br/>BibTeX → @retorquere/bibtex-parser (WebAssembly)<br/>CSL-JSON / Readwise → JSON.parse<br/>Hayagriva → YAML parser<br/>kind 'build-index':<br/>MiniSearch.addAll → JSON
 
     W-->>WM: { id, result } | { id, error }
 
@@ -1448,6 +1448,54 @@ structured-cloned as strings.
 database → `EntryData[]`) and `build-index` (`SearchDocument[]` → serialized
 MiniSearch JSON). Adding a kind extends the union and the `handleRequest`
 switch in `worker.ts`.
+
+**BibTeX parsing:** `parseBibLaTeX()` in `src/core/parsing/biblatex-parser.ts` is
+the only code that knows `@retorquere/bibtex-parser`, a Rust parser compiled to
+WebAssembly. The `inline-wasm` step of `rollup.config.mjs` embeds its binary in
+`main.js` as base64, because a release consists of `main.js`, `manifest.json` and
+`styles.css` only. The function maps every entry to `EntryDataBibLaTeX`. Templates
+read that shape as `entry.data`, so it belongs to the plugin and does not follow
+the library. The version is pinned exactly, because the library changes its output
+between releases a few days apart.
+
+The library returns a field inherited through `crossref` without its mode and
+source text. `findSources()` reads both from the entry that holds the field. An
+entry with a syntax error comes with the fields before the error only. It is left
+out and reported, because an update would clear the missing fields in its note.
+
+`restoreMisreadFields()` parses a field a second time when the library misreads it.
+It takes the source text, which is still whole, and rewrites it first. This covers
+most of the workarounds below and two more cases. The library drops an environment
+it does not know together with its content, and `unwrapEnvironments()` keeps the
+content. It returns the second `note` of an entry as `note+duplicate-1`, and
+`findSources()` puts all the values back under one name, so an entry exported with
+several notes keeps them all.
+
+Eight workarounds for the library live in the same module:
+
+- A `$` in a verbatim field is hidden from the parser, which would otherwise drop
+  the rest of the entry ([retorquere/bibtex-parser#30](https://github.com/retorquere/bibtex-parser/issues/30)).
+- A dotless i with an accent is composed into one letter
+  ([retorquere/bibtex-parser#31](https://github.com/retorquere/bibtex-parser/issues/31)).
+- A field with a bare `%` is parsed a second time with the sign hidden, because the
+  parser reads it as a TeX comment and drops the rest of the line
+  ([retorquere/bibtex-parser#32](https://github.com/retorquere/bibtex-parser/issues/32)).
+- A name list with a comma inside braces is parsed a second time in the same way,
+  because the parser splits the name there
+  ([retorquere/bibtex-parser#34](https://github.com/retorquere/bibtex-parser/issues/34)).
+- The fields of `@xdata` entries are copied into the entries that name them, because
+  the parser resolves `crossref` only
+  ([retorquere/bibtex-parser#33](https://github.com/retorquere/bibtex-parser/issues/33)).
+- `enumerate` is written as `<ol>`, because the parser converts `itemize` only
+  ([retorquere/bibtex-parser#35](https://github.com/retorquere/bibtex-parser/issues/35)).
+- `\hat`, `\frac` and `$$...$$` are written in forms that the parser converts
+  ([retorquere/bibtex-parser#36](https://github.com/retorquere/bibtex-parser/issues/36)).
+- `\_` in a formula, `^\circ` and `\ensuremath` are rewritten in the same way. Better
+  BibTeX writes `σ_v` as `$\sigma\_$v`, and the parser would take the closing `$`
+  into a subscript
+  ([retorquere/bibtex-parser#37](https://github.com/retorquere/bibtex-parser/issues/37)).
+
+For each of them a test fails once an upgrade makes it unnecessary.
 
 ---
 

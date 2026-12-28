@@ -61,7 +61,7 @@ describe('Zotero ID Support', () => {
           title: ['Test Title'],
           'zotero-key': ['ZOTERO_ID_456'],
         },
-      } as unknown as EntryDataBibLaTeX;
+      };
 
       const entry = new EntryBibLaTeXAdapter(bibData);
       expect(entry.zoteroId).toBe('ZOTERO_ID_456');
@@ -81,7 +81,7 @@ describe('Zotero ID Support', () => {
         fields: {
           title: ['Test Title'],
         },
-      } as unknown as EntryDataBibLaTeX;
+      };
 
       const entry = new EntryBibLaTeXAdapter(bibData);
       expect(entry.zoteroId).toBeUndefined();

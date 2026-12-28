@@ -225,12 +225,8 @@ export abstract class Entry {
   protected _note?: string[];
 
   /**
-   * Decode HTML entities and parser artifacts from bibtex-parser output.
-   *
-   * The parser produces several encodings depending on input:
-   *   \textless / \textgreater  ->  &lt; / &gt;
-   *   &lt; / &gt; in input      ->  &amp;lt; / &amp;gt; (double-encoded)
-   *   plain < / > in braces     ->  inverted punctuation marks
+   * Decode the HTML entities a note field may carry, single-encoded (`&lt;`) or
+   * double-encoded (`&amp;lt;`).
    */
   protected static decodeHtmlEntities(text: string): string {
     return (
@@ -246,12 +242,6 @@ export abstract class Entry {
         .replace(/&amp;/g, '&')
         .replace(/&quot;/g, '"')
         .replace(/&#39;/g, "'")
-        // Parser artifact: bibtex-parser converts all < / > to inverted punctuation.
-        // We convert them back globally. Trade-off: legitimate Spanish punctuation
-        // in note fields will also be converted, but this is rare in academic
-        // BibTeX data while math expressions (5 < x > 3) are common.
-        .replace(/\u00a1/g, '<')
-        .replace(/\u00bf/g, '>')
     );
   }
 
@@ -261,12 +251,7 @@ export abstract class Entry {
    */
   private static decodeNoteSegment(el: string): string {
     // Convert HTML anchor tags from bibtex-parser to Markdown links.
-    // Parser may output <a href> (from \href) or inverted-punctuation variants (from raw HTML).
     el = el.replace(/<a href="([^"]+)">([^<]+)<\/a>/g, '[$2]($1)');
-    el = el.replace(
-      /\u00a1a href="([^"]+)"\u00bf([^\u00a1]*)\u00a1\/a\u00bf/g,
-      '[$2]($1)',
-    );
     // Decode HTML entities that bibtex-parser may produce
     return Entry.decodeHtmlEntities(el);
   }

@@ -119,26 +119,17 @@ describe('renderTitle: formulas', () => {
     expect(formulas(el)).toEqual(['\\ensuremathbold{x}']);
   });
 
-  it('restores superscripts in a title from an escaped .bib export', async () => {
+  it('renders superscripts in a title from an escaped .bib export', async () => {
     const { entries } = loadEntries(
       '@article{lhcb, title = {Decays \\$K\\textasciicircum \\{-\\}P\\$}}',
       'biblatex',
     );
     const title =
       new EntryBibLaTeXAdapter(entries[0] as EntryDataBibLaTeX).title ?? '';
-    // unicode2latex 3.0.3 maps \textasciicircum to U+02C6. When this fails after
-    // a parser upgrade, drop the U+02C6 replacement from core/title-markup.ts.
-    expect(title).toContain('\u02c6');
 
     const el = await render(title);
 
     expect(formulas(el)).toEqual(['K^{-}P']);
-  });
-
-  it('keeps U+02C6 outside a formula', async () => {
-    const el = await render('The \u02c6 accent');
-
-    expect(el.textContent).toBe('The \u02c6 accent');
   });
 
   it('shows the source until MathJax has loaded', async () => {

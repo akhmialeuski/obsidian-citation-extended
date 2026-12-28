@@ -109,7 +109,7 @@ export function makeBibLaTeXEntryData(
     type: 'article',
     fields,
     creators: { author: authors },
-  } as unknown as EntryDataBibLaTeX;
+  };
 }
 
 /** Build N real BibLaTeX adapters with fabricated parser data. */

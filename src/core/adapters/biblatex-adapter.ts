@@ -1,14 +1,31 @@
-import {
-  Entry as EntryDataBibLaTeX,
-  type Name,
-} from '@retorquere/bibtex-parser';
-export { Entry as EntryDataBibLaTeX } from '@retorquere/bibtex-parser';
-
 import { Author, Entry, formatAuthorName } from '../types/entry';
 import { EntryDataCSL } from './csl-adapter';
 import { HayagrivaEntryData } from './hayagriva-adapter';
 import { ReadwiseEntryData } from './readwise-adapter';
 import type { ZoteroApiEntryData } from './zotero-api-adapter';
+
+/** A person or an organization. An organization has only `literal`. */
+export interface BibLaTeXName {
+  literal?: string;
+  firstName?: string;
+  /** A particle such as "van der" that the source keeps apart. */
+  prefix?: string;
+  lastName?: string;
+  suffix?: string;
+}
+
+/** A parsed BibTeX or BibLaTeX entry. Templates read it as `entry.data`. */
+export interface EntryDataBibLaTeX {
+  key: string;
+  type: string;
+  /**
+   * Values by lowercase field name. Keywords and names hold several, and so does
+   * a field that the entry has more than once.
+   */
+  fields: Record<string, string[]>;
+  /** Names by field, such as `author` and `editor`, in source order. */
+  creators: Record<string, BibLaTeXName[]>;
+}
 
 export type EntryData =
   | EntryDataCSL
@@ -24,7 +41,7 @@ export function isEntryDataBibLaTeX(
 }
 
 /** Carry every part of a parsed name over, so none is lost for display. */
-function toAuthor(name: Name): Author {
+function toAuthor(name: BibLaTeXName): Author {
   return name.literal
     ? { literal: name.literal }
     : {
