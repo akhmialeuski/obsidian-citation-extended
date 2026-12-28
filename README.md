@@ -112,7 +112,7 @@ MIT License.
 
 ## Support
 
-If you find this plugin useful, consider [buying me a coffee](https://coff.ee/akhmelevskiy).
+If you find this plugin useful, consider [buying me a coffee](https://buymeacoffee.com/akhmelevskiy).
 
 [1]: https://github.com/citation-style-language/schema#csl-json-schema
 [2]: https://retorque.re/zotero-better-bibtex/
