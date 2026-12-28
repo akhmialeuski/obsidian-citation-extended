@@ -2,9 +2,9 @@
 
 This plugin for [Obsidian](https://obsidian.md) integrates your academic reference manager with the Obsidian editing experience.
 
-![Insert literature note link search modal listing references of a library](docs/images/screenshot.png)
+![Search modal listing the references of a library, with the LaTeX formulas of three titles and an italic species name rendered](docs/images/screenshot.png)
 
-The plugin supports reading bibliographies in [BibTeX / BibLaTeX `.bib` format][4], [CSL-JSON format][1], [Hayagriva YAML][5], directly from the [Readwise](https://readwise.io) API, and **live from a running Zotero**, either via the [Better BibTeX][2] pull-export endpoint or through **Zotero's own local API** (Zotero 7+, no extensions required).
+It reads bibliography files exported by Zotero, Mendeley, Paperpile and other reference managers, and it can load references live from a running Zotero or from Readwise. See [Supported Databases](#supported-databases) for the full list.
 
 ## Quick Start
 
@@ -23,6 +23,7 @@ For detailed setup instructions, see [Getting Started](docs/getting-started.md).
 - **Insert markdown citation**: insert [Pandoc-style citations][3] with presets (textcite, parencite)
 - **Inline citation autocomplete**: type `@` or `[@` to get a suggestion popover backed by the same fuzzy search index
 - **References sidebar**: a side panel listing every reference cited in the active note, with one-click navigation, Cmd/Ctrl-click to jump to a citation in the note, and "copy bibliography"
+- **Rendered formulas**: LaTeX math in a title is drawn as a formula in the search results, in links and in literature notes
 - **Zotero PDF annotation import**: both Zotero sources can bring structured highlights, comments, and annotation deep links into templates
 - **Native Zotero connection**: use the built-in Local API on Zotero 7+ with native citekeys and optional group or collection scoping. Zotero 10+ adds incremental sync for whole personal and group libraries. See [Zotero (local API)](docs/data-sources.md#zotero-local-api-without-better-bibtex).
 - **Non-destructive note updates**: re-sync literature notes with the library. The plugin owns only its `{{#syncBlock}}` callouts and template frontmatter keys, merges changes three-way (yours + the library's) against the last synced snapshot, and shows a diff review dialog on real conflicts. Your own content is never touched
@@ -40,11 +41,22 @@ Customize your notes using [Handlebars](https://handlebarsjs.com/) templates wit
 - [Template Helpers](docs/templates/helpers.md): comparison, string, date, author helpers
 - [Template Examples](docs/templates/examples.md): recipes for YAML frontmatter, Zettelkasten, conditional content
 
-## Multiple Databases
+## Supported Databases
 
-Load citations from multiple `.bib`, `.json`, or `.yml` files, the Readwise API and a running Zotero at the same time. Every search result shows the name of its database, and a citekey found in two databases is kept as two separate entries.
+A database is one source of references. Pick its type in the **Database source** dropdown of the plugin settings:
 
-![Two database cards, a Better CSL JSON file and a Better BibTeX file](docs/images/settings-multiple-databases.png)
+| Database source        | What it reads                                                                        | What it needs                               |
+| ---------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------- |
+| Better CSL JSON (file) | A `.json` file in the [CSL-JSON format][1]                                           | An export from your reference manager       |
+| Better BibTeX (file)   | A `.bib` file in the [BibTeX or BibLaTeX format][4]                                  | An export from your reference manager       |
+| Hayagriva (YAML file)  | A `.yml` or `.yaml` bibliography in the [Hayagriva format][5] of Typst               | The bibliography file of your Typst project |
+| Zotero (Better BibTeX) | A running Zotero, with optional notes and PDF annotations                            | The [Better BibTeX][2] extension for Zotero |
+| Zotero (local API)     | A running Zotero, the whole library or one group or collection, with PDF annotations | Zotero 7 or later, no extensions            |
+| Readwise               | Highlights and Reader documents from the [Readwise](https://readwise.io) API         | A Readwise access token                     |
+
+A bibliography file can lie inside the vault or anywhere else on the computer, and the library reloads when the file changes.
+
+You can add several databases of any type and use them at the same time. Every search result shows the name of its database, and a citekey found in two databases is kept as two separate entries.
 
 See [Data Sources](docs/data-sources.md) and [Configuration](docs/configuration.md) for details.
 
